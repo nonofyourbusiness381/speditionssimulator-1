@@ -29,7 +29,23 @@ header { display: flex; align-items: center; gap: 16px; padding: 8px 12px; paddi
 .tempo { display: flex; gap: 4px; }
 .menueknopf { margin-left: auto; }
 .warnung { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 12px; background: var(--warn); }
-main { flex: 1; display: grid; grid-template-columns: 1fr 340px; min-height: 0; position: relative; }
+input { font: inherit; color: var(--text); background: var(--flaeche); border: 1px solid var(--linie); border-radius: 6px; min-height: 40px; padding: 4px 10px; }
+label input { display: block; width: 100%; margin-top: 2px; }
+.kontoknopf { display: flex; flex-direction: column; line-height: 1.2; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kontoknopf span { font-size: 0.75rem; color: var(--leise); }
+.reiter { display: flex; gap: 4px; position: sticky; top: 0; background: var(--flaeche); padding: 10px 0 6px; z-index: 1; }
+.reiter button { flex: 1; }
+.auftrag { border: 1px solid var(--linie); border-radius: 8px; margin-bottom: 8px; }
+.auftrag.offen { border-color: var(--akzent); }
+.auftrag .kopf { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; border: 0; box-shadow: none; font-weight: 400; padding: 8px 10px; font-size: 0.9rem; }
+.rechts { text-align: right; white-space: nowrap; }
+.details { padding: 0 10px 10px; }
+.begriff { border: 0; background: none; padding: 0; min-height: 0 !important; color: inherit; text-align: left; text-decoration: underline dotted; }
+.erklaerung { display: block; font-size: 0.8rem; color: var(--text); }
+.meldungen button { margin-top: 4px; }
+.ueberlagerung { position: fixed; inset: 0; background: rgb(0 0 0 / 0.6); display: grid; place-items: center; padding: 16px; z-index: 10; overflow: auto; }
+.dialog { background: var(--flaeche); border-radius: 12px; padding: 4px 20px 20px; max-width: 440px; width: 100%; }
+main { flex: 1; display: grid; grid-template-columns: 1fr 370px; min-height: 0; position: relative; }
 aside { overflow-y: auto; background: var(--flaeche); border-left: 1px solid var(--linie); padding: 0 16px 24px; }
 .karte { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 .karte canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
@@ -61,16 +77,21 @@ summary { cursor: pointer; min-height: 36px; }
 
 @media (max-width: 760px) {
   header { flex-wrap: wrap; gap: 6px; padding-left: 8px; padding-right: 8px; }
-  .uhr { flex-direction: row; gap: 8px; align-items: baseline; width: 100%; }
+  .uhr { flex-direction: row; gap: 8px; align-items: baseline; flex: 1; }
+  .kontoknopf { min-height: 36px; }
+  .kontoknopf span { display: none; }
+  .reiter { display: none; }
+  aside { padding-top: 4px; }
   .tempo { width: 100%; }
   .tempo button { flex: 1; padding: 4px; min-height: 44px; }
   .lang, .menueknopf { display: none; }
   main { display: block; }
   .karte { position: absolute; inset: 0; }
   aside { position: absolute; inset: 0; border: 0; display: none; }
-  .ansicht-tour aside, .ansicht-menue aside { display: block; }
+  .ansicht-auftraege aside, .ansicht-tour aside, .ansicht-finanzen aside, .ansicht-menue aside { display: block; }
   button, select { min-height: 44px; }
   .kurzstatus { display: block; position: absolute; left: 8px; bottom: 20px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 6px; padding: 4px 10px; font-size: 0.85rem; }
-  .ansicht-tour .kurzstatus, .ansicht-menue .kurzstatus { display: none; }
-  nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px 8px max(6px, env(safe-area-inset-bottom)); background: var(--flaeche); border-top: 1px solid var(--linie); }
+  .app:not(.ansicht-karte) .kurzstatus { display: none; }
+  nav button { padding: 4px 2px; font-size: 0.82rem; }
+  nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px 8px max(6px, env(safe-area-inset-bottom)); background: var(--flaeche); border-top: 1px solid var(--linie); }
 }

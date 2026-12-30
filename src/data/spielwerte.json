@@ -9,5 +9,7 @@
     "quelle": "SCHÄTZUNG. Grundlage: Lkw über 7,5 t dürfen in Deutschland auf Autobahnen höchstens 80 km/h fahren (§ 18 Abs. 5 StVO); Abzug für Landstraße, Ortsdurchfahrten und Verkehr.",
     "stand": "2026-12-30"
   },
+  "fahrerName": { "wert": "Jonas Weber", "quelle": "erfunden", "stand": "2026-12-30" },
+  "fahrzeugName": { "wert": "Falkner FT 450 mit Planenauflieger (gebraucht)", "quelle": "erfundener Hersteller", "stand": "2026-12-30" },
   "startOrt": { "wert": "hamburg", "quelle": "Spielentscheidung", "stand": "2026-12-30" }
 }

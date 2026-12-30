@@ -6,6 +6,8 @@ const zahl = new Intl.NumberFormat('de-DE')
 
 export const tag = (minute: number) => d.format(datum(minute))
 export const uhr = (minute: number) => u.format(datum(minute))
+const euroZahl = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
+export const euro = (cent: number) => euroZahl.format(cent / 100 + 0) // + 0 macht aus „-0“ eine „0“
 export const km = (n: number) => `${zahl.format(n)} km`
 export function dauer(minuten: number): string {
   const m = Math.max(0, Math.ceil(minuten))

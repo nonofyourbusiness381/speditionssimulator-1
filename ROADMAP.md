@@ -2,8 +2,8 @@
 
 | Phase | Inhalt | Stand |
 |---|---|---|
-| 1 | Fundament: Uhr, Speichern, Karte, ein LKW fährt | gebaut, wartet auf Veröffentlichung und Feedback |
-| 2 | Kleiner Spielkreislauf, Lenkzeiten, erster Testspieler | in Arbeit (Zweig `phase-2`): Lenkzeiten fahren mit; Aufträge, Geld, Testspieler offen |
+| 1 | Fundament: Uhr, Speichern, Karte, ein LKW fährt | gebaut, Feedback eingearbeitet (Speichern), wartet auf Veröffentlichung |
+| 2 | Kleiner Spielkreislauf, Lenkzeiten, erster Testspieler | gebaut, wartet auf Veröffentlichung und Feedback |
 | 3 | Disposition | offen |
 | 4 | Wirtschaft | offen |
 | 5 | Fuhrpark und Personal | offen |

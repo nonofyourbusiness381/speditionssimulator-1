@@ -1,9 +1,10 @@
 import { neuesKonto, type Lenkkonto } from '../sim/lenkzeiten'
-import { findeRoute, gibtOrt } from '../sim/netz'
-import { mitLenkzeiten } from '../sim/spiel'
-import type { Meldung, Spielstand } from '../sim/typen'
+import { gibtOrt } from '../sim/netz'
+import { neuesSpiel } from '../sim/spiel'
+import { baueTour } from '../sim/tour'
+import type { Auftrag, Meldung, Rechnung, Spielstand, Tour } from '../sim/typen'
 
-export const VERSION = 2
+export const VERSION = 3
 const KENNUNG = 'speditionssimulator'
 
 export interface Speicherdatei { format: typeof KENNUNG; version: number; gespeichertAm: string; stand: Spielstand }
@@ -16,10 +17,9 @@ export function verpacken(stand: Spielstand, jetzt = new Date()): Speicherdatei 
 // Bei jeder Änderung am Aufbau: VERSION erhöhen und hier einen Schritt ergänzen.
 const MIGRATIONEN: Record<number, (stand: any) => any> = {
   // 1 → 2: Lenkzeitkonto ergänzt
-  1: (s) => {
-    const seit = s?.lkw?.fahrt?.startMinute ?? s?.minute
-    return { ...s, lkw: { ...s?.lkw, konto: neuesKonto(seit), freiSeit: seit } }
-  },
+  1: (s) => s,
+  // 2 → 3: Firma und Geld. Stände der Probephase hatten beides nicht und beginnen mit der Gründung.
+  2: (s) => neuesSpiel(Number(s?.seed) || 1),
 }
 
 export class SpeicherFehler extends Error {
@@ -28,39 +28,49 @@ export class SpeicherFehler extends Error {
   }
 }
 
+function pruefe(bedingung: unknown): asserts bedingung {
+  if (!bedingung) throw new SpeicherFehler('beschaedigt')
+}
 const ganz = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) >= 0
+const geld = (n: unknown) => Number.isSafeInteger(n)
+const zahlen = (o: any, muster: object) => o && Object.keys(muster).every((n) => geld(o[n]))
+
+const istAuftrag = (a: any): a is Auftrag =>
+  a && gibtOrt(a.von) && gibtOrt(a.nach) && typeof a.kunde === 'string' &&
+  [a.id, a.tonnen, a.paletten, a.preis, a.ladenAb, a.ladenBis, a.lieferBis, a.zahlungszielTage, a.strafe].every(ganz)
+const istRechnung = (r: any): r is Rechnung =>
+  r && typeof r.kunde === 'string' && [r.id, r.betrag, r.faellig, r.zahltAm].every(ganz)
 
 /** Prüft fremde Daten (Datei oder Datenbank) und liefert einen gültigen Spielstand. */
 export function auspacken(daten: unknown): Spielstand {
   const d = daten as Speicherdatei
-  if (!d || d.format !== KENNUNG || !ganz(d.version)) throw new SpeicherFehler('fremd')
+  if (!d || d.format !== KENNUNG || !ganz(d.version) || d.version < 1) throw new SpeicherFehler('fremd')
   if (d.version > VERSION) throw new SpeicherFehler('zuNeu')
   let s: any = d.stand
   for (let v = d.version; v < VERSION; v++) s = MIGRATIONEN[v](s)
-  if (!s || !ganz(s.seed) || !ganz(s.minute) || !s.lkw || !gibtOrt(s.lkw.ort) || !Array.isArray(s.meldungen))
-    throw new SpeicherFehler('beschaedigt')
 
-  const konto = s.lkw.konto as Lenkkonto
-  if (!ganz(s.lkw.freiSeit) || !konto || !Object.keys(neuesKonto()).every((n) => ganz(konto[n as keyof Lenkkonto])))
-    throw new SpeicherFehler('beschaedigt')
+  pruefe(s && [s.seed, s.zufall, s.minute, s.naechsteNummer].every(ganz))
+  pruefe(s.firma && typeof s.firma.name === 'string' && gibtOrt(s.firma.sitz))
+  pruefe(geld(s.kontostand) && ganz(s.restschuld) && (s.insolvenzAb === null || ganz(s.insolvenzAb)))
+  pruefe(Array.isArray(s.angebote) && s.angebote.every(istAuftrag))
+  pruefe(Array.isArray(s.rechnungen) && s.rechnungen.every(istRechnung))
+  pruefe(Array.isArray(s.meldungen) && s.meldungen.every((m: Meldung) => m && ganz(m.minute) && typeof m.art === 'string'))
+  pruefe(zahlen(s.buch, neuesSpiel(0).buch))
+  pruefe(s.lkw && gibtOrt(s.lkw.ort) && ganz(s.lkw.freiSeit) && zahlen(s.lkw.konto, neuesKonto()))
 
-  // Eine laufende Fahrt wird aus Start und Ziel neu berechnet, falls sich das Straßennetz geändert hat.
-  let fahrt = null
+  // Eine laufende Tour wird neu berechnet, falls sich das Straßennetz geändert hat.
+  let fahrt: Tour | null = null
   if (s.lkw.fahrt) {
-    const { von, nach, startMinute } = s.lkw.fahrt
-    if (!gibtOrt(von) || !gibtOrt(nach) || !ganz(startMinute)) throw new SpeicherFehler('beschaedigt')
-    const route = findeRoute(von, nach)
-    if (!route) throw new SpeicherFehler('beschaedigt')
-    fahrt = mitLenkzeiten(route, konto, startMinute)
+    const { von, nach, startMinute, auftrag } = s.lkw.fahrt
+    pruefe(ganz(startMinute) && (auftrag === null || istAuftrag(auftrag)))
+    fahrt = baueTour(s.lkw.konto as Lenkkonto, startMinute, von, nach, auftrag)
+    pruefe(fahrt)
   }
-  const meldungen = (s.meldungen as Meldung[]).filter(
-    (m) => m && ganz(m.minute) && gibtOrt(m.nach) && (m.art === 'ankunft' || (m.art === 'abfahrt' && gibtOrt(m.von))),
-  )
   return {
-    seed: s.seed,
-    minute: s.minute,
-    lkw: { ort: s.lkw.ort, fahrt, konto, freiSeit: s.lkw.freiSeit },
-    meldungen,
+    ...(s as Spielstand),
+    insolvent: s.insolvent === true,
+    lkw: { ort: s.lkw.ort, fahrt, konto: s.lkw.konto, freiSeit: s.lkw.freiSeit },
+    letzteNachkalkulation: s.letzteNachkalkulation ?? null,
     einstellungen: { pauseBeiAnkunft: s.einstellungen?.pauseBeiAnkunft !== false },
   }
 }

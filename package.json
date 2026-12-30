@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "kartendaten": "node scripts/build-map-data.mjs"
+    "kartendaten": "node scripts/build-map-data.mjs",
+    "testspieler": "vitest run --config scripts/testspieler.config.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

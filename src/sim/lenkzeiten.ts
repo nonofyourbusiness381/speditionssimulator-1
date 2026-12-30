@@ -12,9 +12,11 @@ export interface Lenkkonto {
   wochenruheEnde: number
 }
 
-export type AbschnittArt = 'fahren' | 'faehre' | 'pause' | 'tagesruhe' | 'wochenruhe'
+export type AbschnittArt = 'fahren' | 'faehre' | 'arbeit' | 'warten' | 'pause' | 'tagesruhe' | 'wochenruhe'
 export interface Abschnitt { art: AbschnittArt; start: number; dauer: number }
-export interface Teil { art: 'fahren' | 'faehre'; minuten: number }
+export type Teil =
+  | { art: 'fahren' | 'faehre' | 'arbeit'; minuten: number }
+  | { art: 'warten'; bis: number } // Standzeit bis zu einem Zeitpunkt, z. B. Ladefenster
 
 const WOCHE = 7 * 24 * 60
 const SPIELSTART_NACH_MONTAG_0 = 6 * 60 // Spielbeginn ist Montag, 6 Uhr
@@ -59,7 +61,8 @@ export function kontoBei(konto: Lenkkonto, abschnitte: Abschnitt[], minute: numb
     if (a.start >= minute) break
     const bis = Math.min(minute, a.start + a.dauer)
     k = zurWoche(k, a.start)
-    k = a.art === 'fahren' ? lenken(k, bis - a.start) : ruhen(k, a.start, bis)
+    if (a.art === 'fahren') k = lenken(k, bis - a.start)
+    else if (a.art !== 'arbeit') k = ruhen(k, a.start, bis)
   }
   return zurWoche(k, minute)
 }
@@ -79,13 +82,19 @@ export function planeFahrt(konto: Lenkkonto, start: number, teile: number | Teil
     const letzter = abschnitte[abschnitte.length - 1]
     if (art === 'fahren' && letzter?.art === 'fahren') letzter.dauer += dauer
     else abschnitte.push({ art, start: jetzt, dauer })
-    k = art === 'fahren' ? lenken(k, dauer) : ruhen(k, jetzt, jetzt + dauer)
+    // Laden und Entladen ist Arbeitszeit und zählt nicht als Ruhe.
+    if (art === 'fahren') k = lenken(k, dauer)
+    else if (art !== 'arbeit') k = ruhen(k, jetzt, jetzt + dauer)
     jetzt += dauer
   }
 
   for (const teil of liste) {
-    if (teil.art === 'faehre') {
-      anhaengen('faehre', teil.minuten)
+    if (teil.art === 'warten') {
+      if (teil.bis > jetzt) anhaengen('warten', teil.bis - jetzt)
+      continue
+    }
+    if (teil.art !== 'fahren') {
+      anhaengen(teil.art, teil.minuten)
       continue
     }
     let offen = Math.max(0, Math.round(teil.minuten))

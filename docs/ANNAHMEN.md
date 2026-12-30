@@ -3,7 +3,6 @@
 ## Zeit und Fahrt
 - Jeder LKW fährt im Schnitt 70 km/h (**Schätzung**), unabhängig von Land und Straße.
 - Noch keine Staus, Fahrverbote, Tankstopps oder Wartezeiten.
-- Der Start einer Fahrt ist frei wählbar; der LKW wird ohne Zeit und Kosten dorthin gesetzt (nur Phase 1).
 - Alle Zeiten sind eine einheitliche Spielzeit, keine Zeitzonen und keine Sommerzeit.
 - Liegt die App im Hintergrund, pausiert die Zeit.
 
@@ -22,8 +21,29 @@
 ## Grenzen
 - Noch kein Zoll und keine Wartezeiten an Grenzen (Phase 6).
 
-## Lenk- und Ruhezeiten (Zweig `phase-2`, noch nicht veröffentlicht)
+## Lenk- und Ruhezeiten 
 - Ein Fahrer. Noch ohne geteilte Pause (15 + 30), verkürzte Tages- und Wochenruhe, Ausgleich und Zwei-Fahrer-Besatzung.
-- Nur Lenken und Ruhen; andere Arbeitszeit (Laden, Warten) folgt mit den Aufträgen.
+- Laden und Entladen ist Arbeit (keine Ruhe). Warten aufs Ladefenster zählt als Ruhe. Die Höchstarbeitszeit wird nicht geprüft.
 - Überziehen und Bußgelder folgen später.
 - Eine Fähre zählt je nach Dauer als Pause oder Tagesruhe, ohne die Sonderregeln für Fährüberfahrten.
+
+## Aufträge und Geld (Phase 2)
+- Nur Komplettladungen innerhalb Deutschlands, ein LKW, ein Fahrer, ein Auftrag zur Zeit.
+- Jedes Angebot passt auf den Auflieger; Gewicht und Paletten begrenzen noch nichts.
+- Maut gilt auf allen Kilometern (auch Landstraße und Stadt wie Autobahn/Bundesstraße).
+- Diesel wird nach Tourende abgerechnet, ohne Tankstopps, ohne Großkundenrabatt und Umsatzsteuer.
+- Spesen je volle 24 Stunden einer Tour plus Rest über 8 Stunden, nicht je Kalendertag.
+- Fahrer arbeitet ohne Urlaub, Krankheit und Überstundenzuschläge.
+- Kunden zahlen immer; jeder fünfte verspätet. Keine Mahnungen oder Forderungsausfälle (Phase 4).
+- Keine Steuern, keine Abschreibung, keine Bilanz (Phase 4).
+- Zahlungsunfähig: 14 Tage lang unter dem Überziehungsrahmen von 10.000 €. Rettung: Factoring und Zahlungseingänge.
+- Ladezeiten je 90 Minuten fest. Keine Lizenz- und Kapitalprüfung bei der Gründung.
+
+## Testspieler (je 10 Läufe über 2 Jahre, Stand 30.12.2026)
+| Strategie | pleite | Vermögen im Mittel |
+|---|---|---|
+| planlos | 10 von 10, nach rund 5 Monaten | −27.000 € |
+| solide | 0 von 10 | 21.000 € |
+| optimiert | 0 von 10 | 27.000 € |
+
+Start ist −15.000 € (25.000 € Guthaben, 40.000 € Kredit). Neu berechnen: `npm run testspieler`.

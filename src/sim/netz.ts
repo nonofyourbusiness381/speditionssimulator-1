@@ -23,8 +23,16 @@ KANTEN.forEach((k, i) => {
   NACHBARN.get(k.b)!.push({ zu: k.a, kante: i, vorwaerts: false })
 })
 
-/** Schnellste Route (Dijkstra). null, wenn Start = Ziel oder unerreichbar. */
+const gemerkt = new Map<string, Route | null>()
+
+/** Schnellste Route. null, wenn Start = Ziel oder unerreichbar. */
 export function findeRoute(von: string, nach: string): Route | null {
+  const schluessel = `${von}>${nach}`
+  if (!gemerkt.has(schluessel)) gemerkt.set(schluessel, berechne(von, nach))
+  return gemerkt.get(schluessel)!
+}
+
+function berechne(von: string, nach: string): Route | null {
   ort(von)
   ort(nach)
   if (von === nach) return null

@@ -27,7 +27,8 @@ Wirtschaftsspiel (Spedition gründen und führen) als Web-App. Der vollständige
 - Vor jeder Übergabe im Browser in PC- und Handygröße durchspielen.
 
 ## Aufbau
-- `src/sim/` Simulation (`netz.ts` Routen, `spiel.ts` Uhr und Fahrt, `typen.ts`)
+- `src/sim/` Simulation: `netz` Routen, `lenkzeiten`, `tour` Planung und Vorkalkulation, `markt` Angebote,
+  `kosten`, `spiel` Uhr, Ereignisse und Geld, `testspieler`
 - `src/storage/` Spielstandformat und IndexedDB
 - `src/ui/` React-Oberfläche, Karte auf Canvas
 - `src/data/` Karte und Spielwerte
@@ -36,6 +37,7 @@ Wirtschaftsspiel (Spedition gründen und führen) als Web-App. Der vollständige
 
 ## Befehle
 - `npm run dev` Entwicklung · `npm test` Tests · `npm run build` Bauen · `npm run preview` fertigen Stand ansehen
+- `npm run testspieler` Wirtschaftsbericht (nach jeder Änderung an der Wirtschaft zeigen)
 - `npm run kartendaten` Karte neu bauen (nutzt `.cache/`) · `node scripts/vergleich.mjs` Routen prüfen
 - Veröffentlichung: automatisch bei Push auf `main` (GitHub Actions → Pages)
 
