@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { factoring, gruende, lkwPosition, neuesSpiel, nimmAuftrag, sageAb } from '../sim/spiel'
+import { factoring, gruende, lkwPosition, neuesSpiel, nimmAuftrag } from '../sim/spiel'
 import { ort } from '../sim/netz'
-import { baueTour, naechsterStart } from '../sim/tour'
+import { baueFahrt, plane, pruefeAuftrag } from '../sim/tour'
 import { AuftragPanel } from './AuftragPanel'
 import { FinanzPanel } from './FinanzPanel'
 import { Fuhrpark } from './Fuhrpark'
 import { Gruendung } from './Gruendung'
+import { konflikte } from './Tafel'
 import { Karte } from './Karte'
 import { Menue, type Darstellung } from './Menue'
 import { TourPanel } from './TourPanel'
@@ -55,7 +56,7 @@ export function App() {
     setAuftragId(null)
     setSuchOrt(null)
     setAuswahl(null)
-  }, [stand.lkw.ort, stand.lkw.fahrt, stand.lkw.folge, stand.seed])
+  }, [stand.lkw.ort, stand.lkw.halte, stand.seed])
 
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
@@ -69,16 +70,24 @@ export function App() {
   }, [setTempo, springe, spiel.stand.firma.name])
 
   const fahrt = stand.lkw.fahrt
+  const plan = plane(stand)
+  // Karte: gewähltes Angebot oder Leerfahrtziel als Vorschau, sonst der laufende Plan.
   const vorschau = useMemo(() => {
     const a = stand.angebote.find((x) => x.id === auftragId)
-    if (!a && (fahrt || !ziel)) return null
-    const ab = naechsterStart(stand)
-    return baueTour(ab.konto, ab.minute, ab.ort, a ? a.nach : ziel, a ?? null)
-  }, [stand, fahrt, auftragId, ziel])
+    if (a && !a.braucht) {
+      const p = pruefeAuftrag(stand, a)
+      return typeof p === 'string' ? null : p.plan.schritte.map((x) => x.fahrt)
+    }
+    if (fahrt || !ziel || ziel === stand.lkw.ort) return null
+    const f = baueFahrt(stand.lkw.konto, stand.minute, stand.lkw.ort, { art: 'fahrt', auftrag: null, ort: ziel }, null, 0)
+    return f && [f]
+  }, [stand.lkw, stand.angebote, auftragId, ziel])
+  const strecken = vorschau ?? plan.schritte.map((x) => x.fahrt)
+  const anzahlKonflikte = konflikte(plan).length
   // Auf dem PC zeigt die Seitenleiste neben der Karte immer einen Reiter.
   const reiter = ansicht === 'karte' ? (fahrt ? 'tour' : 'auftraege') : ansicht
   const pos = lkwPosition(stand, minute).pos
-  const lkwOrt = useMemo(() => naechsterStart(stand).ort, [stand.lkw]) // nach allen geplanten Touren
+  const lkwOrt = plan.ort // nach allen geplanten Halten
   const liste = (nachAnnahme: () => void) => (
     <AuftragPanel stand={stand} um={suchOrt ?? lkwOrt} setUm={(id) => { setSuchOrt(id); setAuftragId(null) }} gewaehlt={auftragId}
       waehle={(id) => { setAuftragId(id); setZiel('') }} nimm={(id) => { spiel.aendere((s) => nimmAuftrag(s, id)); nachAnnahme() }} />
@@ -113,6 +122,12 @@ export function App() {
           <button onClick={() => setAnsicht('finanzen')}>{T.zurLoesung}</button>
         </div>
       )}
+      {anzahlKonflikte > 0 && (
+        <div className="warnung" role="alert">
+          ⚠ {T.warnKonflikt(anzahlKonflikte)}
+          <button onClick={() => setAnsicht('fuhrpark')}>{T.zurDispo}</button>
+        </div>
+      )}
       {spiel.hinweis && (
         <div className="warnung" role="alert">
           ⚠ {spiel.hinweis}
@@ -121,7 +136,7 @@ export function App() {
         </div>
       )}
       <main>
-        <Karte lkw={pos} route={fahrt?.etappen ?? vorschau?.etappen ?? []} zielId={fahrt?.nach ?? vorschau?.nach ?? ''} dunkel={dunkel}
+        <Karte lkw={pos} route={strecken.flatMap((f) => f.etappen)} zielId={strecken[strecken.length - 1]?.nach ?? ''} dunkel={dunkel}
           onOrt={(id) => setAuswahl({ ort: id, lkw: false })} onLkw={() => setAuswahl({ ort: lkwOrt, lkw: true })} />
         {auswahl && (
           <div className="auswahl" role="dialog">
@@ -133,7 +148,7 @@ export function App() {
             <button onClick={() => setAuswahl(null)}>{T.schliessen}</button>
           </div>
         )}
-        {ansicht === 'fuhrpark' && <Fuhrpark stand={stand} minute={minute} absagen={() => spiel.aendere(sageAb)} auftraege={liste(() => {})} />}
+        {ansicht === 'fuhrpark' && <Fuhrpark stand={stand} minute={minute} aendere={spiel.aendere} nimm={(id) => spiel.aendere((s) => nimmAuftrag(s, id))} auftraege={liste(() => {})} />}
         <aside>
           {reiter !== 'menue' && reiter !== 'fuhrpark' && (
             <div className="reiter">

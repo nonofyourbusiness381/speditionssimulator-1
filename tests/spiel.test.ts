@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { KANTEN, ORTE, findeRoute } from '../src/sim/netz'
 import W from '../src/data/wirtschaft.json'
 import { imUmkreis } from '../src/sim/markt'
-import { fixkostenMonat, kreditRate, tourKosten } from '../src/sim/kosten'
-import { datum, factoring, gruende, leerfahrt, lkwPosition, naechsterMonatsanfang, neuesSpiel, nimmAuftrag, sageAb, vorruecken } from '../src/sim/spiel'
+import { fixkostenMonat, kreditRate, spesen, streckenKosten } from '../src/sim/kosten'
+import { istRuhetag, verbotBis } from '../src/sim/kalender'
+import { datum, factoring, gruende, leerfahrt, lkwPosition, naechsterMonatsanfang, neuesSpiel, nimmAuftrag, sageAb, verschiebeHalt, vorruecken } from '../src/sim/spiel'
 import { simuliere } from '../src/sim/testspieler'
-import { folgeTouren, kalkuliere } from '../src/sim/tour'
+import { baueFahrt, plane, pruefeAuftrag } from '../src/sim/tour'
+import { neuesKonto } from '../src/sim/lenkzeiten'
 import type { Spielstand } from '../src/sim/typen'
 
 describe('Straßennetz', () => {
@@ -44,11 +46,18 @@ describe('Straßennetz', () => {
 })
 
 const firma = () => gruende(neuesSpiel(1), 'Test', 'hamburg')
-const ohnePause = (s: Spielstand) => ({ ...s, einstellungen: { pauseBeiAnkunft: false } })
-const machbar = (s: Spielstand) => s.angebote.find((a) => !a.braucht && !kalkuliere(s, a).zuSpaetZumLaden)!
+const ohnePause = (s: Spielstand) => ({ ...s, einstellungen: { pauseBeiAnkunft: false, pauseBeiStoerung: false } })
+const machbar = (s: Spielstand) => s.angebote.find((a) => !a.braucht && typeof pruefeAuftrag(s, a) !== 'string')!
+const ohneStoerung = (s: Spielstand): Spielstand => s.lkw.fahrt ? { ...s, lkw: { ...s.lkw, fahrt: { ...s.lkw.fahrt, stoerungen: [] } } } : s
+/** Fährt alles ab, was geplant ist, ohne Störungen. */
+function abfahren(s: Spielstand) {
+  let x = ohneStoerung(ohnePause(s))
+  while (x.lkw.fahrt) x = ohneStoerung(vorruecken(x, Math.max(0, x.lkw.fahrt.ende - x.minute)).stand)
+  return x
+}
 
 describe('Fahrt und Uhr', () => {
-  const start = () => leerfahrt(firma(), 'muenchen')
+  const start = () => ohneStoerung(leerfahrt(firma(), 'muenchen'))
 
   it('beginnt am Montag, 04.01.2027, 6 Uhr', () => {
     expect(datum(0).toISOString()).toBe('2027-01-04T06:00:00.000Z')
@@ -79,33 +88,105 @@ describe('Fahrt und Uhr', () => {
     const s = start()
     expect(leerfahrt(s, 'berlin')).toBe(s)
   })
-  const mitFolge = () => {
-    const los = nimmAuftrag(firma(), machbar(firma()).id)
+})
+
+describe('Disposition', () => {
+  const zwei = () => {
+    const los = ohneStoerung(nimmAuftrag(firma(), machbar(firma()).id))
     return nimmAuftrag(los, machbar(los).id)
   }
-  it('plant eine Folgetour ein und fährt sie direkt im Anschluss', () => {
-    const s = mitFolge()
-    expect(s.lkw.folge).toHaveLength(1)
-    const erwartet = folgeTouren(s)[0]
-    expect(erwartet.startMinute).toBe(s.lkw.fahrt!.ende)
-    expect(erwartet.von).toBe(s.lkw.fahrt!.nach)
-    const danach = vorruecken(ohnePause(s), s.lkw.fahrt!.ende - s.minute).stand
-    expect(danach.lkw.folge).toHaveLength(0)
-    expect(danach.lkw.fahrt).toEqual(erwartet)
+  /** Zwei halbe Ladungen auf derselben Strecke, damit sie sicher zusammen passen. */
+  function zweiTeilladungen() {
+    const f = firma()
+    const vorlage = machbar(f)
+    const teil = { ...vorlage, von: 'hannover', nach: 'kassel', tonnen: 8, paletten: 12, ladenAb: 1440, ladenBis: 4000, lieferAb: 1440, lieferBis: 8000 }
+    const s = { ...f, angebote: [{ ...teil, id: 1 }, { ...teil, id: 2 }] }
+    return nimmAuftrag(ohneStoerung(nimmAuftrag(s, 1)), 2)
+  }
+
+  it('plant einen zweiten Auftrag ein und liefert beide', () => {
+    const s = zwei()
+    expect(s.lkw.auftraege).toHaveLength(2)
+    expect(s.lkw.halte).toHaveLength(4)
+    const danach = abfahren(s)
+    expect(danach.lkw.auftraege).toHaveLength(0)
+    expect(danach.buch.touren).toBe(2)
+    expect(danach.lkw.reise).toBeNull()
   })
-  it('bietet auch für den Zeitpunkt danach genug erreichbare Folgeladungen', () => {
+  it('lädt Teilladungen zusammen und spart damit Kilometer', () => {
+    const s = zweiTeilladungen()
+    expect(s.lkw.halte.map((h) => h.art)).toEqual(['laden', 'laden', 'entladen', 'entladen'])
+    const p = plane(s)
+    expect(Math.max(...p.schritte.map((x) => x.paletten))).toBe(24)
+    expect(p.kmLast).toBe(findeRoute('hannover', 'kassel')!.km)
+    expect(abfahren(s).buch.touren).toBe(2)
+  })
+  it('lehnt ab, was nicht mehr auf den Auflieger passt', () => {
+    const s = zweiTeilladungen()
+    const zuViel = { ...s.lkw.auftraege[0], id: 77, paletten: 33, tonnen: 24, ladenBis: 1500 }
+    expect(pruefeAuftrag(s, zuViel)).not.toHaveProperty('halte')
+    expect(pruefeAuftrag(s, { ...zuViel, paletten: 34 })).toBe('ueberladen')
+  })
+  it('sortiert Halte nur so um, dass erst geladen wird und alles passt', () => {
+    const s = zweiTeilladungen()
+    const entladen = s.lkw.halte.findIndex((h) => h.art === 'entladen' && h.auftrag === s.lkw.halte[1].auftrag)
+    expect(verschiebeHalt(s, entladen, 1)).toBe(s) // Entladen vor dem Laden
+    expect(verschiebeHalt(s, 0, 2)).toBe(s) // die laufende Strecke bleibt
+    expect(verschiebeHalt(s, 3, 2).lkw.halte[2].auftrag).toBe(s.lkw.halte[3].auftrag)
+  })
+  it('bietet auch für den Zeitpunkt danach genug passende Ladungen', () => {
     for (let seed = 1; seed <= 3; seed++) {
       const f = gruende(neuesSpiel(seed), 'Test', 'erfurt')
       const s = nimmAuftrag(f, machbar(f).id)
-      const n = s.angebote.filter((a) => !a.braucht && imUmkreis(s.lkw.fahrt!.nach, a.von, 200) && !kalkuliere(s, a).zuSpaetZumLaden)
+      const wo = plane(s).ort
+      const n = s.angebote.filter((a) => !a.braucht && imUmkreis(wo, a.von, 200) && typeof pruefeAuftrag(s, a) !== 'string')
       expect(n.length).toBeGreaterThanOrEqual(45)
     }
   })
-  it('sagt eine Folgetour gegen Vertragsstrafe ab', () => {
-    const s = mitFolge()
-    const r = sageAb(s)
-    expect(r.lkw.folge).toHaveLength(0)
-    expect(r.kontostand).toBe(s.kontostand - s.lkw.folge[0].strafe)
+  it('sagt einen Auftrag gegen Vertragsstrafe ab', () => {
+    const s = zwei()
+    const letzter = s.lkw.auftraege[1]
+    const r = sageAb(s, letzter.id)
+    expect(r.lkw.auftraege).toHaveLength(1)
+    expect(r.kontostand).toBe(s.kontostand - letzter.strafe)
+    expect(sageAb(s, s.lkw.auftraege[0].id)).toBe(s) // dorthin fährt der LKW gerade
+  })
+})
+
+describe('Fahrverbot und Störungen', () => {
+  const sonntag = 6 * 1440 - 360 // Sonntag, 0 Uhr
+  it('kennt Sonntage und bundesweite Feiertage', () => {
+    expect(datum(sonntag).getUTCDay()).toBe(0)
+    expect(verbotBis(sonntag)).toBe(sonntag + 22 * 60)
+    expect(verbotBis(sonntag + 22 * 60)).toBeNull()
+    const karfreitag = (Date.UTC(2027, 2, 26, 12) - datum(0).getTime()) / 60_000
+    expect(istRuhetag(karfreitag)).toBe(true)
+    expect(istRuhetag(karfreitag - 1440)).toBe(false)
+  })
+  it('lässt den LKW am Sonntag erst ab 22 Uhr fahren', () => {
+    const f = baueFahrt(neuesKonto(sonntag - 120), sonntag - 120, 'hamburg', { art: 'fahrt', auftrag: null, ort: 'muenchen' }, null, 0)!
+    for (const a of f.abschnitte.filter((x) => x.art === 'fahren'))
+      expect(a.start + a.dauer <= sonntag || a.start >= sonntag + 22 * 60).toBe(true)
+    expect(f.abschnitte.some((x) => x.art === 'fahrverbot')).toBe(true)
+  })
+  it('verlängert die Fahrt bei einer Panne, meldet sie und bucht die Reparatur', () => {
+    const los = ohneStoerung(leerfahrt(firma(), 'muenchen'))
+    const halt = los.lkw.halte[0]
+    const panne = baueFahrt(los.lkw.konto, 0, 'hamburg', halt, null, 0, [{ art: 'panne', minuten: 300 }])!
+    expect(panne.ende).toBeGreaterThan(los.lkw.fahrt!.ende)
+    const s = { ...los, lkw: { ...los.lkw, fahrt: panne } }
+    expect(plane(s).ende).toBe(los.lkw.fahrt!.ende) // die Vorschau weiß noch nichts davon
+    const r = vorruecken(s, panne.ende)
+    expect(r.angehalten).toBe(true)
+    expect(r.stand.meldungen[0]).toMatchObject({ art: 'stoerung', stoerung: 'panne' })
+    expect(r.stand.kontostand).toBe(s.kontostand - W.stoerungen.panne.kostenCent)
+    expect(plane(r.stand).ende).toBe(panne.ende)
+  })
+  it('berechnet bei verpasstem Ladefenster die Vertragsstrafe', () => {
+    const los = ohneStoerung(nimmAuftrag(firma(), machbar(firma()).id))
+    const a = los.lkw.auftraege[0]
+    const s = abfahren({ ...los, lkw: { ...los.lkw, auftraege: [{ ...a, ladenBis: 0 }] } })
+    expect(s.rechnungen[0].betrag).toBe(a.preis - a.strafe)
   })
 })
 
@@ -138,35 +219,26 @@ describe('Aufträge und Geld', () => {
     expect(jeKm((a) => a.tonnen < 10)).toBeLessThan(jeKm((a) => a.tonnen >= 18) * 0.9)
   })
   it('verbraucht mit schwerer Ladung mehr Diesel', () => {
-    const t = { kmLeer: 0, kmLast: 500, startMinute: 0, ende: 600 }
-    expect(tourKosten({ ...t, auftrag: { tonnen: 24 } }).diesel).toBeGreaterThan(tourKosten({ ...t, auftrag: { tonnen: 5 } }).diesel)
+    expect(streckenKosten(500, 24).diesel).toBeGreaterThan(streckenKosten(500, 5).diesel)
   })
   it('liefert, stellt eine Rechnung und kassiert später', () => {
     const s = firma()
     const a = machbar(s)
-    const los = nimmAuftrag(s, a.id)
-    const tour = los.lkw.fahrt!
-    expect(tour.abschnitte.filter((x) => x.art === 'arbeit')).toHaveLength(2)
-    expect(tour.abschnitte.find((x) => x.art === 'arbeit')!.start).toBeGreaterThanOrEqual(a.ladenAb)
-
-    const geliefert = vorruecken(los, tour.ende).stand
+    const los = ohneStoerung(nimmAuftrag(s, a.id))
+    const p = plane(los)
+    const geliefert = abfahren(los)
     const rechnung = geliefert.rechnungen[0]
-    expect(rechnung.betrag).toBe(a.preis - (tour.ankunftKunde > a.lieferBis ? a.strafe : 0))
-    expect(geliefert.kontostand).toBe(s.kontostand - Object.values(tourKosten(tour)).reduce((x, y) => x + y))
-    expect(rechnung.faellig).toBe(tour.ende + a.zahlungszielTage * 1440)
+    expect(rechnung.betrag).toBe(a.preis - p.strafe)
+    expect(geliefert.kontostand).toBe(s.kontostand - Object.values(p.kosten).reduce((x, y) => x + y))
+    expect(rechnung.faellig).toBe(geliefert.lkw.freiSeit + a.zahlungszielTage * 1440)
 
-    const bezahlt = vorruecken(ohnePause(geliefert), rechnung.zahltAm - geliefert.minute).stand
+    const bezahlt = vorruecken(geliefert, rechnung.zahltAm - geliefert.minute).stand
     expect(bezahlt.rechnungen).toHaveLength(0)
     expect(bezahlt.meldungen.some((m) => m.art === 'zahlung' && m.cent === rechnung.betrag)).toBe(true)
   })
   it('rechnet Tourkosten in ganzen Cent', () => {
-    // 100 km leer, 100 km beladen, 25 Stunden
-    expect(tourKosten({ kmLeer: 100, kmLast: 100, startMinute: 0, ende: 1500 })).toEqual({
-      diesel: 48 * W.dieselCentJeLiter,
-      maut: 6960,
-      wartung: 200 * W.wartungReifenCentJeKm,
-      spesen: W.spesenTag + W.spesenNacht,
-    })
+    expect(streckenKosten(100, 0)).toEqual({ diesel: 24 * W.dieselCentJeLiter, maut: 3480, wartung: 100 * W.wartungReifenCentJeKm, spesen: 0 })
+    expect(spesen(1500)).toBe(W.spesenTag + W.spesenNacht)
   })
   it('bucht am Monatsersten die Fixkosten und tilgt den Kredit', () => {
     const s = ohnePause(firma())

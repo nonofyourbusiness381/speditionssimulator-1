@@ -19,6 +19,15 @@ describe('Speichern und Laden', () => {
     const s = f.angebote.map((a) => nimmAuftrag(f, a.id)).find((x) => x.lkw.fahrt)!
     expect(auspacken(JSON.parse(JSON.stringify(verpacken(s))))).toEqual(s)
   })
+  it('übernimmt Tour und Folgetour aus Version 6 als Halte', () => {
+    const f = firma()
+    const [a, b] = f.angebote.filter((x) => !x.braucht)
+    const alt = { ...verpacken(f), version: 6, stand: { ...f, lkw: { ort: 'koeln', konto: f.lkw.konto, freiSeit: 0, fahrt: { von: 'koeln', nach: a.nach, startMinute: 0, auftrag: a }, folge: [b] } } }
+    const neu = auspacken(JSON.parse(JSON.stringify(alt)))
+    expect(neu.lkw.auftraege.map((x) => x.id)).toEqual([a.id, b.id])
+    expect(neu.lkw.halte.map((h) => h.art)).toEqual(['laden', 'entladen', 'laden', 'entladen'])
+    expect(neu.lkw.fahrt?.nach).toBe(a.von)
+  })
   it('füllt den Markt eines älteren Stands sofort auf', () => {
     const s = beispiel()
     const alt = { ...verpacken(s), version: 4, stand: { ...s, angebote: s.angebote.slice(0, 8) } }

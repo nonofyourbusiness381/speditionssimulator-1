@@ -2,7 +2,7 @@
 import W from '../data/wirtschaft.json'
 import { imUmkreis } from './markt'
 import { factoring, gruende, neuesSpiel, nimmAuftrag, vorruecken } from './spiel'
-import { kalkuliere } from './tour'
+import { plane, pruefeAuftrag, type Angebotspruefung } from './tour'
 import type { Spielstand } from './typen'
 
 export type Strategie = 'planlos' | 'solide' | 'optimiert'
@@ -12,20 +12,34 @@ function entscheide(s: Spielstand, strategie: Strategie): Spielstand {
   if (strategie !== 'planlos')
     while (s.kontostand < 500_000 && s.rechnungen.length) s = factoring(s, s.rechnungen[0].id)
   if (s.lkw.fahrt || s.insolvent) return s
-  const moeglich = s.angebote
-    .filter((a) => !a.braucht && imUmkreis(s.lkw.ort, a.von, W.marktUmkreisKm))
-    .map((a) => ({ a, k: kalkuliere(s, a) })).filter((x) => !x.k.zuSpaetZumLaden)
+  const beste = (stand: Spielstand) => {
+    const basis = plane(stand)
+    const wo = stand.lkw.fahrt ? stand.lkw.halte[0].ort : stand.lkw.ort
+    return stand.angebote
+      .filter((a) => !a.braucht && imUmkreis(wo, a.von, W.marktUmkreisKm))
+      .map((a) => ({ a, p: pruefeAuftrag(stand, a, basis) }))
+      .filter((x): x is { a: typeof x.a; p: Angebotspruefung } => typeof x.p !== 'string')
+  }
+  const moeglich = beste(s)
   if (!moeglich.length) return s
   if (strategie === 'planlos') return nimmAuftrag(s, moeglich[0].a.id) // nimmt blind irgendein Angebot
-  const beste = moeglich.sort((x, y) => y.k.jeTag - x.k.jeTag)[0]
+  const top = moeglich.sort((x, y) => y.p.jeTag - x.p.jeTag)[0]
   // „solide“ nimmt alles, was die variablen Kosten deutlich deckt, „optimiert“ wartet auf Gewinn.
-  const gutGenug = strategie === 'solide' ? beste.k.deckungsbeitrag > 0 && beste.k.jeTag > -5000 : beste.k.jeTag > 3000
-  return gutGenug ? nimmAuftrag(s, beste.a.id) : s
+  const gutGenug = strategie === 'solide' ? top.p.deckungsbeitrag > 0 && top.p.jeTag > -5000 : top.p.jeTag > 3000
+  if (!gutGenug) return s
+  let neu = nimmAuftrag(s, top.a.id)
+  // „optimiert“ lädt passende Teilladungen dazu.
+  while (strategie === 'optimiert' && neu.lkw.auftraege.length < 3) {
+    const dazu = beste(neu).filter((x) => x.p.teilladung && x.p.ergebnis > 10_000 && x.p.strafe === 0).sort((x, y) => y.p.ergebnis - x.p.ergebnis)[0]
+    if (!dazu) break
+    neu = nimmAuftrag(neu, dazu.a.id)
+  }
+  return neu
 }
 
 export function simuliere(strategie: Strategie, seed: number, tage: number) {
   let s = gruende(neuesSpiel(seed), 'Testspedition', 'hannover')
-  s = { ...s, einstellungen: { pauseBeiAnkunft: false } }
+  s = { ...s, einstellungen: { pauseBeiAnkunft: false, pauseBeiStoerung: false } }
   const ende = tage * 1440
   let tiefstand = s.kontostand
   while (s.minute < ende && !s.insolvent) {

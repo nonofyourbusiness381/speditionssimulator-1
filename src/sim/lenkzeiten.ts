@@ -1,4 +1,5 @@
 import R from '../data/lenkzeiten.json'
+import { naechstesVerbot, verbotBis } from './kalender'
 
 /** Lenkzeitkonto eines Fahrers. Alle Zeiten in Spielminuten. */
 export interface Lenkkonto {
@@ -12,10 +13,13 @@ export interface Lenkkonto {
   wochenruheEnde: number
 }
 
-export type AbschnittArt = 'fahren' | 'faehre' | 'arbeit' | 'warten' | 'pause' | 'tagesruhe' | 'wochenruhe'
+export type AbschnittArt = 'fahren' | 'faehre' | 'arbeit' | 'warten' | 'pause' | 'tagesruhe' | 'wochenruhe' | 'fahrverbot' | 'stau' | 'panne' | 'rampe'
+/** Stau zählt als Lenkzeit; Arbeit, Panne und Rampenwartezeit zählen nicht als Ruhe. */
+const lenkt = (a: AbschnittArt) => a === 'fahren' || a === 'stau'
+const keineRuhe = (a: AbschnittArt) => a === 'arbeit' || a === 'panne' || a === 'rampe'
 export interface Abschnitt { art: AbschnittArt; start: number; dauer: number }
 export type Teil =
-  | { art: 'fahren' | 'faehre' | 'arbeit'; minuten: number }
+  | { art: 'fahren' | 'faehre' | 'arbeit' | 'stau' | 'panne' | 'rampe'; minuten: number }
   | { art: 'warten'; bis: number } // Standzeit bis zu einem Zeitpunkt, z. B. Ladefenster
 
 const WOCHE = 7 * 24 * 60
@@ -61,8 +65,8 @@ export function kontoBei(konto: Lenkkonto, abschnitte: Abschnitt[], minute: numb
     if (a.start >= minute) break
     const bis = Math.min(minute, a.start + a.dauer)
     k = zurWoche(k, a.start)
-    if (a.art === 'fahren') k = lenken(k, bis - a.start)
-    else if (a.art !== 'arbeit') k = ruhen(k, a.start, bis)
+    if (lenkt(a.art)) k = lenken(k, bis - a.start)
+    else if (!keineRuhe(a.art)) k = ruhen(k, a.start, bis)
   }
   return zurWoche(k, minute)
 }
@@ -83,8 +87,8 @@ export function planeFahrt(konto: Lenkkonto, start: number, teile: number | Teil
     if (art === 'fahren' && letzter?.art === 'fahren') letzter.dauer += dauer
     else abschnitte.push({ art, start: jetzt, dauer })
     // Laden und Entladen ist Arbeitszeit und zählt nicht als Ruhe.
-    if (art === 'fahren') k = lenken(k, dauer)
-    else if (art !== 'arbeit') k = ruhen(k, jetzt, jetzt + dauer)
+    if (lenkt(art)) k = lenken(k, dauer)
+    else if (!keineRuhe(art)) k = ruhen(k, jetzt, jetzt + dauer)
     jetzt += dauer
   }
 
@@ -100,6 +104,11 @@ export function planeFahrt(konto: Lenkkonto, start: number, teile: number | Teil
     let offen = Math.max(0, Math.round(teil.minuten))
     while (offen > 0) {
       k = zurWoche(k, jetzt)
+      const verbot = verbotBis(jetzt)
+      if (verbot !== null) {
+        anhaengen('fahrverbot', verbot - jetzt)
+        continue
+      }
       // 10-Stunden-Tag nur, wenn damit das Ziel noch erreicht wird.
       const darfVerlaengern = k.tagLenk > R.tagLenkMin || k.verlaengerungen < R.verlaengerungenJeWoche
       const tagGrenze = darfVerlaengern && k.tagLenk + lenkRest <= R.tagLenkVerlaengertMin ? R.tagLenkVerlaengertMin : R.tagLenkMin
@@ -116,7 +125,7 @@ export function planeFahrt(konto: Lenkkonto, start: number, teile: number | Teil
       else if (frei.tag <= 0 || frei.schicht <= 0) anhaengen('tagesruhe', R.tagesruheMin)
       else if (frei.block <= 0) anhaengen('pause', R.pauseMin)
       else {
-        const dauer = Math.min(offen, wochenende(jetzt) - jetzt, ...Object.values(frei))
+        const dauer = Math.min(offen, wochenende(jetzt) - jetzt, naechstesVerbot(jetzt) - jetzt, ...Object.values(frei))
         anhaengen('fahren', dauer)
         offen -= dauer
         lenkRest -= dauer

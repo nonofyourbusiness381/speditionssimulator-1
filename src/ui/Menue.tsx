@@ -57,8 +57,13 @@ export function Menue({ stand, aendere, uebernehme, seed, gespeichertAm, speiche
       <h2>{T.einstellungen}</h2>
       <label className="haken">
         <input type="checkbox" checked={stand.einstellungen.pauseBeiAnkunft}
-          onChange={(e) => aendere((s) => ({ ...s, einstellungen: { pauseBeiAnkunft: e.target.checked } }))} />
+          onChange={(e) => aendere((s) => ({ ...s, einstellungen: { ...s.einstellungen, pauseBeiAnkunft: e.target.checked } }))} />
         {T.pauseBeiAnkunft}
+      </label>
+      <label className="haken">
+        <input type="checkbox" checked={stand.einstellungen.pauseBeiStoerung}
+          onChange={(e) => aendere((s) => ({ ...s, einstellungen: { ...s.einstellungen, pauseBeiStoerung: e.target.checked } }))} />
+        {T.pauseBeiStoerung}
       </label>
       <label>{T.darstellung}
         <select value={darstellung} onChange={(e) => setDarstellung(e.target.value as Darstellung)}>

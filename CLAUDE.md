@@ -27,8 +27,8 @@ Wirtschaftsspiel (Spedition gründen und führen) als Web-App. Der vollständige
 - Vor jeder Übergabe im Browser in PC- und Handygröße durchspielen.
 
 ## Aufbau
-- `src/sim/` Simulation: `netz` Routen, `lenkzeiten`, `tour` Planung und Vorkalkulation, `markt` Angebote,
-  `kosten`, `spiel` Uhr, Ereignisse und Geld, `testspieler`
+- `src/sim/` Simulation: `netz` Routen, `lenkzeiten`, `kalender` Feiertage und Fahrverbot, `tour` Halteplan und
+  Vorkalkulation (laufende Strecke = `lkw.halte[0]`), `markt` Angebote, `kosten`, `spiel` Uhr, Ereignisse und Geld, `testspieler`
 - `src/storage/` Spielstandformat und IndexedDB
 - `src/ui/` React-Oberfläche, Karte auf Canvas
 - `src/data/` Karte und Spielwerte

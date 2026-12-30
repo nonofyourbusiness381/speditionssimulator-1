@@ -1,7 +1,8 @@
 import W from '../data/wirtschaft.json'
+import { istRuhetag } from './kalender'
 import { neuesKonto, planeFahrt } from './lenkzeiten'
 import { ORTE, findeRoute } from './netz'
-import { naechsterStart } from './tour'
+import { ladeMinuten, plane } from './tour'
 import type { Auftrag, Auftragsart, Bedarf, Frachtgut, Spielstand } from './typen'
 import { wuerfle } from './zufall'
 
@@ -68,25 +69,30 @@ export function fuelleMarkt(s: Spielstand, mitAbgang = true): Spielstand {
     const [ware, g] = gut()
     const doppel = sorte === 'express' && route.km >= W.doppelAbKm
     const braucht = (g.braucht ?? (doppel ? 'doppel' : null)) as Bedarf | null
-    const ladenAb = Math.ceil(abholung() / 60) * 60
+    // Leichte Teilladungen neben vollen Ladungen.
+    const teil = w() * 100 < W.teilladungProzent
+    const paletten = teil ? 3 + Math.floor(w() * 14) : 22 + Math.floor(w() * 12)
+    const tonnen = Math.max(1, Math.min(W.maxTonnen, Math.round(paletten * (0.3 + w() * 0.45))))
+    let ladenAb = Math.ceil(abholung() / 60) * 60
+    while (istRuhetag(ladenAb)) ladenAb += 1440 // sonntags wird nicht verladen
+    const laden = ladeMinuten({ paletten } as Auftrag)
     // Kürzestmögliche regelkonforme Fahrzeit mit ausgeruhtem Fahrer, plus Puffer je nach Auftragsart.
     // Zu zweit wird ohne Pausen durchgefahren.
     const frueheste = doppel
-      ? ladenAb + W.ladeMinuten + route.minuten
+      ? ladenAb + laden + route.minuten
       : planeFahrt(neuesKonto(ladenAb), ladenAb, [
-          { art: 'arbeit', minuten: W.ladeMinuten },
+          { art: 'arbeit', minuten: laden },
           { art: 'fahren', minuten: route.minuten },
         ]).ende
     const puffer = regel.pufferStundenMin + w() * (regel.pufferStundenMax - regel.pufferStundenMin)
     const lieferBis = Math.ceil((frueheste + puffer * 60) / 60) * 60
-    // Leichte Ladungen bringen weniger als schwere.
-    const tonnen = w() < 0.3 ? 2 + Math.floor(w() * 8) : 10 + Math.floor(w() * 15)
     const satz = W.frachtCentJeKmMin + w() * (W.frachtCentJeKmMax - W.frachtCentJeKmMin)
     // Einzelne Angebote zahlen weit über dem Üblichen: Ein Kunde hat es sehr eilig.
     const ausreisser =
       w() * 100 < W.ausreisserProzent ? W.ausreisserFaktorMin + w() * (W.ausreisserFaktorMax - W.ausreisserFaktorMin) : 1
     const faktor =
-      (W.gewichtsfaktorLeer + tonnen * W.gewichtsfaktorJeTonne) *
+      // Teilladungen zahlen weniger, aber mehr als ihr Anteil am Laderaum.
+      (W.auslastungsfaktorSockel + W.auslastungsfaktorSpanne * Math.max(paletten / W.maxPaletten, tonnen / W.maxTonnen)) *
       regel.preisfaktor * g.preisfaktor * (doppel ? W.doppelPreisfaktor : 1) * ausreisser
     const preis = Math.round(((W.frachtGrundpreis + route.km * satz) * faktor) / 500) * 500
     const angebot: Auftrag = {
@@ -98,10 +104,12 @@ export function fuelleMarkt(s: Spielstand, mitAbgang = true): Spielstand {
       von,
       nach,
       tonnen,
-      paletten: Math.max(2, Math.min(33, Math.round(tonnen * (1.1 + w() * 0.8)))),
+      paletten,
       preis,
       ladenAb,
       ladenBis: ladenAb + regel.ladefensterStunden * 60,
+      // Nur Termingeschäft hat ein enges Lieferfenster.
+      lieferAb: sorte === 'termin' ? lieferBis - W.lieferfensterStunden * 60 : ladenAb,
       lieferBis,
       zahlungszielTage: aus(W.zahlungszielTage),
       strafe: Math.round((preis * regel.strafeProzent) / 100),
@@ -125,9 +133,9 @@ export function fuelleMarkt(s: Spielstand, mitAbgang = true): Spielstand {
 
   // Folgeladungen: Ist der LKW unterwegs, gibt es auch für die Zeit und den Ort, an dem er frei wird, genug Auswahl.
   if (s.lkw.fahrt) {
-    const start = naechsterStart(s)
+    const start = plane(s)
     const nahe = STAEDTE.filter((id) => imUmkreis(start.ort, id, W.marktUmkreisKm))
-    const frueh = start.minute + W.folgeAnfahrtStunden * 60
+    const frueh = start.ende + W.folgeAnfahrtStunden * 60
     let passend = angebote.filter((a) => !a.braucht && a.ladenAb >= frueh && imUmkreis(start.ort, a.von, W.marktUmkreisKm)).length
     for (let versuch = 0; nahe.length && passend < W.marktMindestens && versuch < 500; versuch++) {
       if (biete(aus(nahe), () => frueh + w() * 24 * 60) && !angebote[angebote.length - 1].braucht) passend++

@@ -34,7 +34,25 @@ header { display: flex; align-items: center; gap: 16px; padding: 8px 12px; paddi
 .fahrzeug { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 16px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: 12px; }
 .fahrzeug > div { display: flex; flex-direction: column; }
 .fahrzeug span, .fahrzeug small { color: var(--leise); font-size: 0.8rem; }
-.fahrzeug .folge { grid-column: 1 / -1; }
+.konflikt { background: var(--warn); border-radius: 6px; padding: 6px 10px; margin: 6px 0; }
+.halte li { display: flex; flex-direction: column; }
+.halte li[draggable='true'] { cursor: grab; }
+.tafel { display: flex; border: 1px solid var(--linie); border-radius: 8px; background: var(--flaeche); margin-top: 12px; }
+.tafel.darueber { border-color: var(--akzent); border-style: dashed; border-width: 2px; }
+.tafelzeile-name { padding: 30px 10px 0; border-right: 1px solid var(--linie); white-space: nowrap; }
+.tafelrolle { overflow-x: auto; flex: 1; min-width: 0; }
+.tafelzeile { position: relative; height: 116px; }
+.tafeltag { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--linie); padding-left: 4px; font-size: 0.75rem; color: var(--leise); white-space: nowrap; }
+.tafeltag.ruhetag { background: repeating-linear-gradient(45deg, transparent 0 6px, var(--linie) 6px 7px); }
+button.block { position: absolute; top: 26px; height: 34px; min-height: 0; padding: 0; border-radius: 3px; font-size: 0.7rem; overflow: hidden; white-space: nowrap; }
+.block-fahren, .block-faehre { background: var(--akzent); color: var(--flaeche); border-color: var(--akzent); }
+.block-arbeit { background: var(--lkw); color: var(--flaeche); border-color: var(--lkw); }
+.block-pause, .block-tagesruhe, .block-wochenruhe, .block-warten { background: var(--hintergrund); }
+.block-stau, .block-panne, .block-rampe, .block-fahrverbot { background: var(--warn); border-style: dashed; }
+button.marke { position: absolute; top: 63px; height: 24px; min-height: 0; min-width: 22px; padding: 0 4px; border-radius: 12px; font-size: 0.75rem; }
+button.marke.tief { top: 89px; }
+button.marke.spaet { background: var(--warn); font-weight: 700; }
+.jetztstrich { position: absolute; top: 20px; bottom: 0; width: 2px; background: var(--text); pointer-events: none; }
 .fuhrpark .filter { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 .fuhrpark .auftragsliste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 8px; align-items: start; }
 .fuhrpark .auftrag { margin: 0; background: var(--flaeche); }

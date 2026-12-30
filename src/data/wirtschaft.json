@@ -6,8 +6,8 @@
     "maut": "BFStrMG Anlage 1: Euro VI, über 18 t, ab 5 Achsen, CO2-Klasse 1 = 34,8 ct/km (über Sekundärquellen geprüft, https://www.spedition.org/magazin/lkw-maut-kosten-2026)",
     "spesen": "Verpflegungspauschalen 14 € / 28 € und 9 € Übernachtung im Lkw, https://kraftfahrer.net/blog/spesen-2026-was-sich-fur-lkw-fahrer-andert",
     "lohn": "Ratgeberwerte Fernverkehr ca. 3.200 € brutto im Monat, https://euro-drivers.eu (nicht amtlich); Arbeitgeberanteil 21 % SCHÄTZUNG",
-    "fracht": "TIMOCOM Transportbarometer Q2 2026 innerdeutsch ca. 2,10 €/km, https://www.logrealdirekt.de/2026/07/15/4096/ ; Zum Vergleich Ti/Upply/IRU-Spotrate Q2 2026: 1,51 €/km. Spanne 1,05-1,35 €/km plus 50 € Grundpreis, mal Gewichts- und Terminfaktor, ist SCHÄTZUNG und bewusst unter Angebotspreisen, weil bei der großen Auswahl sonst zu leicht Gewinn entsteht. Laden und Entladen je 2,5 Stunden inklusive Rampenwartezeit ist SCHÄTZUNG",
-    "rest": "Verbrauch, Wartung, Reifen, Versicherung, Steuer, Gemeinkosten, Kredit, Factoring, Zahlungsmoral, Vertragsstrafe, Ladezeiten, Gewichtsfaktor, Auftragsarten, Frachtgüter, Doppelbesetzung, Preisausreißer und Größe des Marktes: SCHÄTZUNG"
+    "fracht": "TIMOCOM Transportbarometer Q2 2026 innerdeutsch ca. 2,10 €/km, https://www.logrealdirekt.de/2026/07/15/4096/ ; Zum Vergleich Ti/Upply/IRU-Spotrate Q2 2026: 1,51 €/km. Spanne 1,05-1,35 €/km plus 50 € Grundpreis, mal Gewichts- und Terminfaktor, ist SCHÄTZUNG und bewusst unter Angebotspreisen, weil bei der großen Auswahl sonst zu leicht Gewinn entsteht. Laden und Entladen je 45 Minuten plus 3,2 Minuten je Palette ist SCHÄTZUNG",
+    "rest": "Verbrauch, Wartung, Reifen, Versicherung, Steuer, Gemeinkosten, Kredit, Factoring, Zahlungsmoral, Vertragsstrafe, Ladezeiten, Auslastungsfaktor, Störungen, Standgeld (angelehnt an übliche 30 bis 50 € je Stunde nach 2 Stunden), Lieferfenster, Nutzlast 25 t und 33 Paletten, Auftragsarten, Frachtgüter, Doppelbesetzung, Preisausreißer und Größe des Marktes: SCHÄTZUNG"
   },
   "dieselCentJeLiter": 174,
   "literJe100kmLeer": 24,
@@ -31,13 +31,24 @@
   "insolvenzFristTage": 14,
   "factoringProzent": 3,
   "marktUmkreisKm": 200,
-  "maxFolgetouren": 3,
+  "maxAuftraege": 5,
+  "maxTonnen": 25,
+  "maxPaletten": 33,
+  "teilladungProzent": 40,
+  "lieferfensterStunden": 4,
+  "standgeldFreiMinuten": 120,
+  "standgeldCentJeStunde": 4000,
+  "stoerungen": {
+    "stau": { "prozentJe100km": 6, "minutenMin": 20, "minutenMax": 120 },
+    "panne": { "prozentJe1000km": 2, "minutenMin": 180, "minutenMax": 480, "kostenCent": 60000 },
+    "rampe": { "prozentJeHalt": 12, "minutenMin": 60, "minutenMax": 300 }
+  },
   "folgeAnfahrtStunden": 4,
   "ladevorlaufStundenMax": 48,
   "marktMindestens": 55,
   "marktAbgangProzent": 8,
-  "gewichtsfaktorLeer": 0.7,
-  "gewichtsfaktorJeTonne": 0.0165,
+  "auslastungsfaktorSockel": 0.4,
+  "auslastungsfaktorSpanne": 0.8,
   "auftragsarten": {
     "standard": { "anteilProzent": 70, "preisfaktor": 1.0, "ladefensterStunden": 8, "pufferStundenMin": 6, "pufferStundenMax": 24, "strafeProzent": 10 },
     "termin": { "anteilProzent": 22, "preisfaktor": 1.18, "ladefensterStunden": 2, "pufferStundenMin": 3, "pufferStundenMax": 4, "strafeProzent": 20 },
@@ -65,6 +76,6 @@
   "verspaetetZahlerProzent": 20,
   "verzugTageMax": 30,
   "vertragsstrafeProzent": 10,
-  "ladeMinuten": 150,
-  "entladeMinuten": 150
+  "ladeGrundMinuten": 45,
+  "ladeMinutenJePalette": 3.2
 }

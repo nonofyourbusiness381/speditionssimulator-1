@@ -23,7 +23,7 @@ export type Frachtgut = keyof typeof import('../data/wirtschaft.json')['frachtgu
 /** Was für den Auftrag fehlt: Gefahrgut-Schein, Kühlauflieger oder zweiter Fahrer. */
 export type Bedarf = 'adr' | 'kuehl' | 'doppel'
 
-/** Ein Frachtangebot (ein Auftrag je Fahrt). */
+/** Ein Frachtangebot bzw. angenommener Auftrag. */
 export interface Auftrag {
   id: number
   art: Auftragsart
@@ -37,25 +37,41 @@ export interface Auftrag {
   preis: number // Cent
   ladenAb: number
   ladenBis: number
+  lieferAb: number // vorher nimmt der Empfänger nichts an
   lieferBis: number
   zahlungszielTage: number
-  strafe: number // Cent, bei verspäteter Lieferung
+  strafe: number // Cent, bei verspäteter Abholung oder Lieferung (einmal)
+  zuSpaet?: boolean // Ladefenster verpasst
 }
 
-/** Laufende Tour: mit Auftrag (Anfahrt, Laden, Transport, Entladen) oder reine Leerfahrt. */
-export interface Tour {
+export type HaltArt = 'laden' | 'entladen' | 'fahrt' // 'fahrt': Leerfahrt ohne Auftrag
+export interface Halt { art: HaltArt; auftrag: number | null; ort: string }
+
+export interface Stoerung { art: 'stau' | 'panne' | 'rampe'; minuten: number }
+
+/** Eine Teilstrecke: Fahrt zum nächsten Halt, Warten aufs Zeitfenster, Laden oder Entladen. */
+export interface Fahrt {
   von: string
   nach: string
-  auftrag: Auftrag | null
   startMinute: number
   etappen: Etappe[]
   abschnitte: Abschnitt[]
-  kmLeer: number
-  kmLast: number
+  km: number
   faehreKm: number
-  ankunftKunde: number // Ankunft am Lieferort, vor dem Entladen
+  tonnen: number // Ladung während dieser Strecke
   ende: number
   kontoEnde: Lenkkonto
+  stoerungen: Stoerung[]
+  gemeldet: number // schon gemeldete Störungen
+}
+
+/** Seit der LKW zuletzt losgefahren ist, bis er wieder steht. */
+export interface Reise extends Kosten {
+  seit: number
+  preis: number
+  strafe: number
+  standgeld: number
+  nach: string
 }
 
 export interface Rechnung { id: number; kunde: string; betrag: number; faellig: number; zahltAm: number }
@@ -64,7 +80,9 @@ export type Meldung = { minute: number } & (
   | { art: 'abfahrt'; von: string; nach: string }
   | { art: 'ankunft'; nach: string }
   | { art: 'absage'; kunde: string; cent: number }
-  | { art: 'geliefert'; nach: string; cent: number; strafe: number }
+  | { art: 'geliefert'; nach: string; cent: number; strafe: number; standgeld: number }
+  | { art: 'geladen'; in: string; kunde: string }
+  | { art: 'stoerung'; stoerung: Stoerung['art']; minuten: number; cent: number }
   | { art: 'zahlung'; kunde: string; cent: number }
   | { art: 'fixkosten'; cent: number }
   | { art: 'konto'; cent: number } // Konto im Minus
@@ -95,12 +113,20 @@ export interface Spielstand {
   restschuld: number
   insolvenzAb: number | null
   insolvent: boolean
-  lkw: { ort: string; fahrt: Tour | null; folge: Auftrag[]; konto: Lenkkonto; freiSeit: number }
+  lkw: {
+    ort: string
+    fahrt: Fahrt | null // zum ersten Eintrag in `halte`
+    halte: Halt[]
+    auftraege: Auftrag[] // angenommen und noch nicht geliefert
+    reise: Reise | null
+    konto: Lenkkonto
+    freiSeit: number
+  }
   angebote: Auftrag[]
   rechnungen: Rechnung[]
   buch: Buchhaltung
-  letzteNachkalkulation: (Kosten & { preis: number; strafe: number; nach: string }) | null
+  letzteNachkalkulation: Reise | null
   naechsteNummer: number
   meldungen: Meldung[] // neueste zuerst
-  einstellungen: { pauseBeiAnkunft: boolean }
+  einstellungen: { pauseBeiAnkunft: boolean; pauseBeiStoerung: boolean }
 }
