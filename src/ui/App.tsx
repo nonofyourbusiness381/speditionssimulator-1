@@ -93,7 +93,7 @@ export function App() {
           onOrt={(id) => { if (!fahrt) setNach(id); setAnsicht('tour') }} />
         <aside>
           {ansicht === 'menue' ? (
-            <Menue stand={stand} aendere={spiel.aendere} uebernehme={spiel.uebernehme} seed={spiel.zufallsSeed} darstellung={darstellung} setDarstellung={setDarstellung} />
+            <Menue stand={stand} aendere={spiel.aendere} uebernehme={spiel.uebernehme} seed={spiel.zufallsSeed} gespeichertAm={spiel.gespeichertAm} speichereJetzt={spiel.speichereJetzt} darstellung={darstellung} setDarstellung={setDarstellung} />
           ) : (
             <TourPanel stand={stand} minute={minute} von={von} nach={nach} setVon={setVon} setNach={setNach} aendere={spiel.aendere}
               losgefahren={() => setAnsicht('karte')} />
