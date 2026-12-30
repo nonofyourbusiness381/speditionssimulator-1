@@ -21,3 +21,8 @@
 
 ## Grenzen
 - Noch kein Zoll und keine Wartezeiten an Grenzen (Phase 6).
+
+## Lenk- und Ruhezeiten (Zweig `phase-2`, noch nicht im Spiel)
+- Ein Fahrer. Noch ohne geteilte Pause (15 + 30), verkürzte Tages- und Wochenruhe, Ausgleich und Zwei-Fahrer-Besatzung.
+- Nur Lenken und Ruhen; andere Arbeitszeit (Laden, Warten) folgt mit den Aufträgen.
+- Überziehen und Bußgelder folgen später.

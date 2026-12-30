@@ -1,0 +1,14 @@
+{
+  "quelle": "Verordnung (EG) Nr. 561/2006, Art. 4, 6, 7, 8: https://eur-lex.europa.eu/eli/reg/2006/561/oj/deu",
+  "stand": "2026-12-30",
+  "lenkenBisPauseMin": 270,
+  "pauseMin": 45,
+  "tagLenkMin": 540,
+  "tagLenkVerlaengertMin": 600,
+  "verlaengerungenJeWoche": 2,
+  "wocheLenkMin": 3360,
+  "doppelwocheLenkMin": 5400,
+  "tagesruheMin": 660,
+  "wochenruheMin": 2700,
+  "spaetesteWochenruheNachMin": 8640
+}
