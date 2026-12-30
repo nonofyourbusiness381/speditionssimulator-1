@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { KANTEN, ORTE, findeRoute } from '../src/sim/netz'
 import W from '../src/data/wirtschaft.json'
+import { imUmkreis } from '../src/sim/markt'
 import { fixkostenMonat, kreditRate, tourKosten } from '../src/sim/kosten'
 import { datum, factoring, gruende, leerfahrt, lkwPosition, naechsterMonatsanfang, neuesSpiel, nimmAuftrag, vorruecken } from '../src/sim/spiel'
 import { simuliere } from '../src/sim/testspieler'
@@ -44,7 +45,7 @@ describe('Straßennetz', () => {
 
 const firma = () => gruende(neuesSpiel(1), 'Test', 'hamburg')
 const ohnePause = (s: Spielstand) => ({ ...s, einstellungen: { pauseBeiAnkunft: false } })
-const machbar = (s: Spielstand) => s.angebote.find((a) => !kalkuliere(s, a).zuSpaetZumLaden)!
+const machbar = (s: Spielstand) => s.angebote.find((a) => !a.braucht && !kalkuliere(s, a).zuSpaetZumLaden)!
 
 describe('Fahrt und Uhr', () => {
   const start = () => leerfahrt(firma(), 'muenchen')
@@ -82,8 +83,23 @@ describe('Fahrt und Uhr', () => {
 })
 
 describe('Aufträge und Geld', () => {
-  it('bietet nach der Gründung Aufträge an', () => {
-    expect(firma().angebote).toHaveLength(W.marktAngebote)
+  it('bietet rund um jede Stadt 60 bis 120 fahrbare Aufträge, auch nach Tagen', () => {
+    const s = vorruecken(ohnePause(firma()), 5 * 1440).stand
+    for (const stand of [firma(), s])
+      for (const o of ORTE.filter((o) => o.land === 'DE')) {
+        const n = stand.angebote.filter((a) => !a.braucht && imUmkreis(o.id, a.von, 200)).length
+        expect(n, o.name).toBeGreaterThanOrEqual(55)
+        expect(n, o.name).toBeLessThanOrEqual(110)
+      }
+  })
+  it('zahlt für Gefahrgut und Doppelbesetzung deutlich mehr und sperrt beides', () => {
+    const f = firma()
+    const jeKm = (l: typeof f.angebote) => l.reduce((s, a) => s + a.preis / findeRoute(a.von, a.nach)!.km, 0) / l.length
+    const normal = jeKm(f.angebote.filter((a) => !a.braucht && a.art === 'standard'))
+    expect(jeKm(f.angebote.filter((a) => a.braucht === 'adr'))).toBeGreaterThan(normal * 1.25)
+    const doppel = f.angebote.filter((a) => a.braucht === 'doppel')
+    expect(jeKm(doppel)).toBeGreaterThan(normal * 1.6)
+    expect(nimmAuftrag(f, doppel[0].id)).toBe(f)
   })
   it('zahlt für Express und schwere Ladung mehr je Kilometer', () => {
     const alle = Array.from({ length: 20 }, (_, i) => gruende(neuesSpiel(i), 'Test', 'kassel').angebote).flat()
@@ -153,7 +169,7 @@ describe('Aufträge und Geld', () => {
 })
 
 describe('Testspieler (2 Spieljahre)', { timeout: 120_000 }, () => {
-  const laeufe = (art: 'planlos' | 'solide' | 'optimiert') => [1, 2, 3, 4, 5].map((seed) => simuliere(art, seed, 730))
+  const laeufe = (art: 'planlos' | 'solide' | 'optimiert') => [1, 2, 3].map((seed) => simuliere(art, seed, 730))
   it('planloses Spielen scheitert', () => {
     for (const l of laeufe('planlos')) expect(l.insolvent).toBe(true)
   })

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { factoring, gruende, lkwPosition, neuesSpiel, nimmAuftrag } from '../sim/spiel'
+import { ort } from '../sim/netz'
 import { ausgeruht, baueTour } from '../sim/tour'
 import { AuftragPanel } from './AuftragPanel'
 import { FinanzPanel } from './FinanzPanel'
@@ -29,6 +30,8 @@ export function App() {
   const [ansicht, setAnsicht] = useState<Ansicht>('karte')
   const [ziel, setZiel] = useState('')
   const [auftragId, setAuftragId] = useState<number | null>(null)
+  const [suchOrt, setSuchOrt] = useState<string | null>(null) // null: rund um den LKW
+  const [auswahl, setAuswahl] = useState<{ ort: string; lkw: boolean } | null>(null) // Kästchen auf der Karte
   const [darstellung, setDarstellung] = useState(gespeicherteDarstellung)
   const [geraetDunkel, setGeraetDunkel] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   const dunkel = darstellung === 'dunkel' || (darstellung === 'auto' && geraetDunkel)
@@ -49,6 +52,8 @@ export function App() {
   useEffect(() => {
     setZiel('')
     setAuftragId(null)
+    setSuchOrt(null)
+    setAuswahl(null)
   }, [stand.lkw.ort, stand.lkw.fahrt, stand.seed])
 
   useEffect(() => {
@@ -71,6 +76,7 @@ export function App() {
   // Auf dem PC zeigt die Seitenleiste neben der Karte immer einen Reiter.
   const reiter = ansicht === 'karte' ? (fahrt ? 'tour' : 'auftraege') : ansicht
   const pos = lkwPosition(stand, minute).pos
+  const lkwOrt = fahrt?.nach ?? stand.lkw.ort
 
   if (!spiel.bereit) return null
 
@@ -109,7 +115,17 @@ export function App() {
       )}
       <main>
         <Karte lkw={pos} route={fahrt?.etappen ?? vorschau?.etappen ?? []} zielId={fahrt?.nach ?? vorschau?.nach ?? ''} dunkel={dunkel}
-          onOrt={(id) => { if (!fahrt) { setZiel(id); setAuftragId(null) } setAnsicht('tour') }} />
+          onOrt={(id) => setAuswahl({ ort: id, lkw: false })} onLkw={() => setAuswahl({ ort: lkwOrt, lkw: true })} />
+        {auswahl && (
+          <div className="auswahl" role="dialog">
+            <strong>{auswahl.lkw ? T.beimLkw(ort(auswahl.ort).name) : ort(auswahl.ort).name}</strong>
+            <button className="haupt" onClick={() => { setSuchOrt(auswahl.ort); setAuftragId(null); setZiel(''); setAnsicht('auftraege'); setAuswahl(null) }}>{T.auftraegeHier}</button>
+            {!fahrt && auswahl.ort !== stand.lkw.ort && (
+              <button onClick={() => { setZiel(auswahl.ort); setAuftragId(null); setAnsicht('tour'); setAuswahl(null) }}>{T.hierhin}</button>
+            )}
+            <button onClick={() => setAuswahl(null)}>{T.schliessen}</button>
+          </div>
+        )}
         <aside>
           {reiter !== 'menue' && (
             <div className="reiter">
@@ -119,7 +135,7 @@ export function App() {
           {reiter === 'menue' ? (
             <Menue stand={stand} aendere={spiel.aendere} uebernehme={spiel.uebernehme} seed={spiel.zufallsSeed} gespeichertAm={spiel.gespeichertAm} speichereJetzt={spiel.speichereJetzt} darstellung={darstellung} setDarstellung={setDarstellung} />
           ) : reiter === 'auftraege' ? (
-            <AuftragPanel stand={stand} gewaehlt={auftragId} waehle={(id) => { setAuftragId(id); setZiel('') }}
+            <AuftragPanel stand={stand} um={suchOrt ?? lkwOrt} setUm={(id) => { setSuchOrt(id); setAuftragId(null) }} gewaehlt={auftragId} waehle={(id) => { setAuftragId(id); setZiel('') }}
               nimm={(id) => { spiel.aendere((s) => nimmAuftrag(s, id)); setAnsicht('karte') }} />
           ) : reiter === 'finanzen' ? (
             <FinanzPanel stand={stand} factoring={(id) => spiel.aendere((s) => factoring(s, id))} />

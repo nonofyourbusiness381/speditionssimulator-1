@@ -1,4 +1,6 @@
 /** Automatische Testspieler: spielen ohne Oberfläche, um die Wirtschaft zu prüfen. */
+import W from '../data/wirtschaft.json'
+import { imUmkreis } from './markt'
 import { factoring, gruende, neuesSpiel, nimmAuftrag, vorruecken } from './spiel'
 import { kalkuliere } from './tour'
 import type { Spielstand } from './typen'
@@ -10,7 +12,9 @@ function entscheide(s: Spielstand, strategie: Strategie): Spielstand {
   if (strategie !== 'planlos')
     while (s.kontostand < 500_000 && s.rechnungen.length) s = factoring(s, s.rechnungen[0].id)
   if (s.lkw.fahrt || s.insolvent) return s
-  const moeglich = s.angebote.map((a) => ({ a, k: kalkuliere(s, a) })).filter((x) => !x.k.zuSpaetZumLaden)
+  const moeglich = s.angebote
+    .filter((a) => !a.braucht && imUmkreis(s.lkw.ort, a.von, W.marktUmkreisKm))
+    .map((a) => ({ a, k: kalkuliere(s, a) })).filter((x) => !x.k.zuSpaetZumLaden)
   if (!moeglich.length) return s
   if (strategie === 'planlos') return nimmAuftrag(s, moeglich[0].a.id) // nimmt blind irgendein Angebot
   const beste = moeglich.sort((x, y) => y.k.jeTag - x.k.jeTag)[0]

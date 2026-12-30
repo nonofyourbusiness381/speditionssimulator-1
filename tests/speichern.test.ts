@@ -19,6 +19,11 @@ describe('Speichern und Laden', () => {
     const s = f.angebote.map((a) => nimmAuftrag(f, a.id)).find((x) => x.lkw.fahrt)!
     expect(auspacken(JSON.parse(JSON.stringify(verpacken(s))))).toEqual(s)
   })
+  it('füllt den Markt eines älteren Stands sofort auf', () => {
+    const s = beispiel()
+    const alt = { ...verpacken(s), version: 4, stand: { ...s, angebote: s.angebote.slice(0, 8) } }
+    expect(auspacken(JSON.parse(JSON.stringify(alt))).angebote.length).toBeGreaterThan(200)
+  })
   it('beginnt Stände der Probephase mit der Gründung', () => {
     const alt = { ...verpacken(beispiel()), version: 2, stand: { seed: 7, minute: 500 } }
     expect(auspacken(alt)).toEqual(neuesSpiel(7))

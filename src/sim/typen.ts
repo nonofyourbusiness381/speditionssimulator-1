@@ -19,11 +19,16 @@ export interface Etappe { kante: number; vorwaerts: boolean; minuten: number }
 export interface Route { von: string; nach: string; etappen: Etappe[]; km: number; faehreKm: number; minuten: number }
 
 export type Auftragsart = 'standard' | 'termin' | 'express'
+export type Frachtgut = keyof typeof import('../data/wirtschaft.json')['frachtgut']
+/** Was für den Auftrag fehlt: Gefahrgut-Schein, Kühlauflieger oder zweiter Fahrer. */
+export type Bedarf = 'adr' | 'kuehl' | 'doppel'
 
-/** Fracht für den Planenauflieger (ein Auftrag je Fahrt). */
+/** Ein Frachtangebot (ein Auftrag je Fahrt). */
 export interface Auftrag {
   id: number
   art: Auftragsart
+  gut: Frachtgut
+  braucht: Bedarf | null
   kunde: string
   von: string
   nach: string

@@ -55,6 +55,7 @@ aside { overflow-y: auto; background: var(--flaeche); border-left: 1px solid var
 .kartenknoepfe { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 4px; }
 .kartenknoepfe button { width: 40px; height: 40px; font-size: 1.2rem; }
 .kartenquelle { position: absolute; right: 4px; bottom: 2px; font-size: 0.7rem; color: var(--leise); pointer-events: none; }
+.auswahl { position: absolute; left: 10px; top: 10px; z-index: 2; display: flex; flex-direction: column; gap: 6px; width: 220px; padding: 10px 12px; background: var(--flaeche); border: 1px solid var(--akzent); border-radius: 8px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.25); }
 .kurzstatus { display: none; }
 nav { display: none; }
 
@@ -94,7 +95,7 @@ summary { cursor: pointer; min-height: 36px; }
   .ansicht-auftraege aside, .ansicht-tour aside, .ansicht-finanzen aside, .ansicht-menue aside { display: block; }
   button, select { min-height: 44px; }
   .kurzstatus { display: block; position: absolute; left: 8px; bottom: 20px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 6px; padding: 4px 10px; font-size: 0.85rem; }
-  .app:not(.ansicht-karte) .kurzstatus { display: none; }
+  .app:not(.ansicht-karte) .kurzstatus, .app:not(.ansicht-karte) .auswahl { display: none; }
   nav button { padding: 4px 2px; font-size: 0.82rem; }
   nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px 8px max(6px, env(safe-area-inset-bottom)); background: var(--flaeche); border-top: 1px solid var(--linie); }
 }

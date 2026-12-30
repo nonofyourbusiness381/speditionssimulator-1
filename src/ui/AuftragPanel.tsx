@@ -1,43 +1,48 @@
 import { useMemo, useState } from 'react'
 import spielwerte from '../data/spielwerte.json'
+import W from '../data/wirtschaft.json'
 import { findeRoute, ort } from '../sim/netz'
 import type { Auftragsart, Spielstand } from '../sim/typen'
+import { imUmkreis } from '../sim/markt'
 import { kalkuliere } from '../sim/tour'
-import { Begriff } from './Bausteine'
+import { Begriff, OrtOptionen } from './Bausteine'
 import { dauer, euro, km, tag, uhr } from './format'
 import { T } from './texte'
 
 const zeit = (m: number) => `${tag(m).slice(0, 11)} ${uhr(m)}`
 
 type Sortierung = keyof typeof T.sortierung
-const NAH_KM = 150
+const UMKREISE = [50, 100, 150, 200]
 
 interface Props {
   stand: Spielstand
+  um: string // Ort, um den gesucht wird
+  setUm: (id: string) => void
   gewaehlt: number | null
   waehle: (id: number | null) => void
   nimm: (id: number) => void
 }
 
-export function AuftragPanel({ stand, gewaehlt, waehle, nimm }: Props) {
+export function AuftragPanel({ stand, um, setUm, gewaehlt, waehle, nimm }: Props) {
   const frei = !stand.lkw.fahrt
   const [sortierung, setSortierung] = useState<Sortierung>('ergebnis')
   const [art, setArt] = useState<Auftragsart | ''>('')
-  const [nurNah, setNurNah] = useState(false)
+  const [umkreis, setUmkreis] = useState(W.marktUmkreisKm)
+  const [nurFahrbar, setNurFahrbar] = useState(false)
   const [nurGewinn, setNurGewinn] = useState(false)
 
   // Neu rechnen nur, wenn sich der Stand ändert (höchstens einmal je Spielminute).
   const zeilen = useMemo(() => {
     const standort = stand.lkw.fahrt?.nach ?? stand.lkw.ort
-    return stand.angebote.map((a) => {
-      const k = stand.lkw.fahrt ? null : kalkuliere(stand, a)
+    return stand.angebote.filter((a) => imUmkreis(um, a.von, umkreis)).map((a) => {
+      const k = stand.lkw.fahrt || a.braucht ? null : kalkuliere(stand, a)
       const anfahrt = a.von === standort ? 0 : findeRoute(standort, a.von)!.km
       return { a, k, anfahrt, jeKm: a.preis / findeRoute(a.von, a.nach)!.km }
     })
-  }, [stand])
+  }, [stand, um, umkreis])
 
   const wert: Record<Sortierung, (z: (typeof zeilen)[0]) => number> = {
-    ergebnis: (z) => (z.k ? (z.k.zuSpaetZumLaden ? -Infinity : z.k.jeTag) : z.jeKm),
+    ergebnis: (z) => (z.k ? (z.k.zuSpaetZumLaden ? -1e12 : z.k.jeTag) : z.a.braucht ? -2e12 : z.jeKm),
     preisKm: (z) => z.jeKm,
     preis: (z) => z.a.preis,
     anfahrt: (z) => -z.anfahrt,
@@ -46,8 +51,8 @@ export function AuftragPanel({ stand, gewaehlt, waehle, nimm }: Props) {
   const sichtbar = zeilen
     .filter((z) => z.a.id === gewaehlt || (
       (!art || z.a.art === art) &&
-      (!nurNah || z.anfahrt <= NAH_KM) &&
-      (!nurGewinn || !z.k || (z.k.ergebnis > 0 && !z.k.zuSpaetZumLaden))))
+      (!nurFahrbar || !z.a.braucht) &&
+      (!nurGewinn || (z.k ? z.k.ergebnis > 0 && !z.k.zuSpaetZumLaden : !frei && !z.a.braucht))))
     .sort((x, y) => wert[sortierung](y) - wert[sortierung](x))
 
   return (
@@ -55,6 +60,14 @@ export function AuftragPanel({ stand, gewaehlt, waehle, nimm }: Props) {
       <h2>{T.auftraege}</h2>
       <p className="hinweis">{frei ? T.auftragHinweis : T.auftragLaeuft}</p>
       <div className="filter">
+        <label>{T.rundUm}
+          <select value={um} onChange={(e) => setUm(e.target.value)}><OrtOptionen /></select>
+        </label>
+        <label>{T.umkreis}
+          <select value={umkreis} onChange={(e) => setUmkreis(Number(e.target.value))}>
+            {UMKREISE.map((u) => <option key={u} value={u}>{u} km</option>)}
+          </select>
+        </label>
         <label>{T.sortieren}
           <select value={sortierung} onChange={(e) => setSortierung(e.target.value as Sortierung)}>
             {Object.entries(T.sortierung).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -66,11 +79,11 @@ export function AuftragPanel({ stand, gewaehlt, waehle, nimm }: Props) {
             {Object.entries(T.art).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </label>
-        <label className="haken"><input type="checkbox" checked={nurNah} onChange={(e) => setNurNah(e.target.checked)} />{T.nurNah}</label>
+        <label className="haken"><input type="checkbox" checked={nurFahrbar} onChange={(e) => setNurFahrbar(e.target.checked)} />{T.nurFahrbar}</label>
         <label className="haken"><input type="checkbox" checked={nurGewinn} onChange={(e) => setNurGewinn(e.target.checked)} />{T.nurGewinn}</label>
       </div>
-      <p className="hinweis">{T.anzahl(sichtbar.length, stand.angebote.length)}</p>
-      {sichtbar.length === 0 && <p>{stand.angebote.length ? T.nichtsGefunden : T.keineAuftraege}</p>}
+      <p className="hinweis">{T.anzahl(sichtbar.length, zeilen.length)}</p>
+      {sichtbar.length === 0 && <p>{zeilen.length ? T.nichtsGefunden : T.keinMarkt}</p>}
       {sichtbar.map(({ a, k, anfahrt, jeKm }) => {
         const offen = gewaehlt === a.id
         return (
@@ -78,23 +91,26 @@ export function AuftragPanel({ stand, gewaehlt, waehle, nimm }: Props) {
             <button className="kopf" aria-expanded={offen} onClick={() => waehle(offen ? null : a.id)}>
               <span>
                 <strong>{ort(a.von).name} → {ort(a.nach).name}</strong><br />
-                {a.art !== 'standard' && <b>{T.art[a.art]} · </b>}{a.tonnen} t · {zeit(a.ladenAb)}<br />
+                {a.art !== 'standard' && <b>{T.art[a.art]} · </b>}{T.gut[a.gut]} · {a.tonnen} t<br />
+                <small>{T.ladenKurz(zeit(a.ladenAb))}</small><br />
                 <small>{T.anfahrtKurz(km(anfahrt))} · {T.jeKm(euro(jeKm))}</small>
               </span>
               <span className="rechts">
                 <strong>{euro(a.preis)}</strong><br />
+                {a.braucht && <small>🔒 {T.brauchtKurz[a.braucht]}</small>}
                 {k && (k.zuSpaetZumLaden ? <small>{T.zuWeit}</small> : <small>{k.ergebnis >= 0 ? '▲' : '▼'} {euro(k.ergebnis)}</small>)}
               </span>
             </button>
             {offen && (
               <div className="details">
                 <dl>
-                  <dt>{T.ladung(a.tonnen, a.paletten)}</dt><dd />
+                  <dt>{T.gut[a.gut]}</dt><dd>{T.ladung(a.tonnen, a.paletten)}</dd>
                   <dt>{T.laden}</dt><dd>{zeit(a.ladenAb)} – {uhr(a.ladenBis)}</dd>
                   <dt>{T.liefernBis}</dt><dd>{zeit(a.lieferBis)}</dd>
                   <dt>{T.zahlungsziel}</dt><dd>{T.tage(a.zahlungszielTage)}</dd>
                   <dt>{T.strafe}</dt><dd>{euro(a.strafe)}</dd>
                 </dl>
+                {a.braucht && <p>🔒 {T.braucht[a.braucht]}</p>}
                 {k && (
                   <>
                     <h3>{T.kalkulation}</h3>

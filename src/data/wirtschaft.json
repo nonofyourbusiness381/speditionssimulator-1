@@ -6,8 +6,8 @@
     "maut": "BFStrMG Anlage 1: Euro VI, über 18 t, ab 5 Achsen, CO2-Klasse 1 = 34,8 ct/km (über Sekundärquellen geprüft, https://www.spedition.org/magazin/lkw-maut-kosten-2026)",
     "spesen": "Verpflegungspauschalen 14 € / 28 € und 9 € Übernachtung im Lkw, https://kraftfahrer.net/blog/spesen-2026-was-sich-fur-lkw-fahrer-andert",
     "lohn": "Ratgeberwerte Fernverkehr ca. 3.200 € brutto im Monat, https://euro-drivers.eu (nicht amtlich); Arbeitgeberanteil 21 % SCHÄTZUNG",
-    "fracht": "TIMOCOM Transportbarometer Q2 2026 innerdeutsch ca. 2,10 €/km, https://www.logrealdirekt.de/2026/07/15/4096/ ; Zum Vergleich Ti/Upply/IRU-Spotrate Q2 2026: 1,51 €/km. Spanne 1,20-1,50 €/km plus 80 € Grundpreis, mal Gewichts- und Terminfaktor, ist SCHÄTZUNG und bewusst etwas unter Markt, weil das Spiel noch keine Rampenwartezeiten und Umwege kennt",
-    "rest": "Verbrauch, Wartung, Reifen, Versicherung, Steuer, Gemeinkosten, Kredit, Factoring, Zahlungsmoral, Vertragsstrafe, Ladezeiten, Gewichtsfaktor, Auftragsarten und Größe des Marktes: SCHÄTZUNG"
+    "fracht": "TIMOCOM Transportbarometer Q2 2026 innerdeutsch ca. 2,10 €/km, https://www.logrealdirekt.de/2026/07/15/4096/ ; Zum Vergleich Ti/Upply/IRU-Spotrate Q2 2026: 1,51 €/km. Spanne 1,05-1,35 €/km plus 50 € Grundpreis, mal Gewichts- und Terminfaktor, ist SCHÄTZUNG und bewusst unter Angebotspreisen, weil bei der großen Auswahl sonst zu leicht Gewinn entsteht. Laden und Entladen je 2,5 Stunden inklusive Rampenwartezeit ist SCHÄTZUNG",
+    "rest": "Verbrauch, Wartung, Reifen, Versicherung, Steuer, Gemeinkosten, Kredit, Factoring, Zahlungsmoral, Vertragsstrafe, Ladezeiten, Gewichtsfaktor, Auftragsarten, Frachtgüter, Doppelbesetzung, Preisausreißer und Größe des Marktes: SCHÄTZUNG"
   },
   "dieselCentJeLiter": 174,
   "literJe100kmLeer": 24,
@@ -30,7 +30,8 @@
   "kontokorrentZinsProzent": 11,
   "insolvenzFristTage": 14,
   "factoringProzent": 3,
-  "marktAngebote": 60,
+  "marktUmkreisKm": 200,
+  "marktMindestens": 55,
   "marktAbgangProzent": 8,
   "gewichtsfaktorLeer": 0.7,
   "gewichtsfaktorJeTonne": 0.0165,
@@ -39,13 +40,28 @@
     "termin": { "anteilProzent": 22, "preisfaktor": 1.18, "ladefensterStunden": 2, "pufferStundenMin": 3, "pufferStundenMax": 4, "strafeProzent": 20 },
     "express": { "anteilProzent": 8, "preisfaktor": 1.4, "ladefensterStunden": 1, "pufferStundenMin": 1, "pufferStundenMax": 2, "strafeProzent": 30 }
   },
-  "frachtGrundpreis": 8000,
-  "frachtCentJeKmMin": 120,
-  "frachtCentJeKmMax": 150,
+  "frachtgut": {
+    "stueckgut": { "anteil": 26, "preisfaktor": 1.0 },
+    "getraenke": { "anteil": 12, "preisfaktor": 0.95 },
+    "baustoffe": { "anteil": 12, "preisfaktor": 0.9 },
+    "papier": { "anteil": 10, "preisfaktor": 1.0 },
+    "autoteile": { "anteil": 12, "preisfaktor": 1.1 },
+    "maschinen": { "anteil": 10, "preisfaktor": 1.15 },
+    "gefahrgut": { "anteil": 9, "preisfaktor": 1.4, "braucht": "adr" },
+    "kuehlware": { "anteil": 9, "preisfaktor": 1.3, "braucht": "kuehl" }
+  },
+  "doppelAbKm": 450,
+  "doppelPreisfaktor": 1.6,
+  "ausreisserProzent": 3,
+  "ausreisserFaktorMin": 1.35,
+  "ausreisserFaktorMax": 1.8,
+  "frachtGrundpreis": 5000,
+  "frachtCentJeKmMin": 105,
+  "frachtCentJeKmMax": 135,
   "zahlungszielTage": [14, 30, 30, 45, 60],
   "verspaetetZahlerProzent": 20,
   "verzugTageMax": 30,
   "vertragsstrafeProzent": 10,
-  "ladeMinuten": 90,
-  "entladeMinuten": 90
+  "ladeMinuten": 150,
+  "entladeMinuten": 150
 }

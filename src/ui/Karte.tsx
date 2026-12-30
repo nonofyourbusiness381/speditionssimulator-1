@@ -26,9 +26,10 @@ interface Props {
   zielId: string
   dunkel: boolean
   onOrt: (id: string) => void
+  onLkw: () => void
 }
 
-export function Karte({ lkw, route, zielId, dunkel, onOrt }: Props) {
+export function Karte({ lkw, route, zielId, dunkel, onOrt, onLkw }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [groesse, setGroesse] = useState({ b: 0, h: 0 })
   const [sicht, setSicht] = useState<Sicht | null>(null)
@@ -186,6 +187,10 @@ export function Karte({ lkw, route, zielId, dunkel, onOrt }: Props) {
   function hoch(e: RPointerEvent) {
     if (!finger.current.delete(e.pointerId) || bewegt.current > 6 || !sicht || e.type !== 'pointerup') return
     const p = relativ(e)
+    // Zuerst das LKW-Schild prüfen (liegt über dem Standort).
+    const [lx, ly] = welt(lkw)
+    const sx = (lx - sicht.x) * sicht.z + groesse.b / 2, sy = (ly - sicht.y) * sicht.z + groesse.h / 2
+    if (Math.abs(p.x - sx) < 22 && p.y > sy - 36 && p.y < sy - 6) return onLkw()
     let beste = '', abstand = 18
     for (const o of PUNKTE) {
       const d = Math.hypot((o.w[0] - sicht.x) * sicht.z + groesse.b / 2 - p.x, (o.w[1] - sicht.y) * sicht.z + groesse.h / 2 - p.y)

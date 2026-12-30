@@ -1,10 +1,12 @@
+import W from '../data/wirtschaft.json'
 import { neuesKonto, type Lenkkonto } from '../sim/lenkzeiten'
+import { fuelleMarkt } from '../sim/markt'
 import { gibtOrt } from '../sim/netz'
 import { neuesSpiel } from '../sim/spiel'
 import { baueTour } from '../sim/tour'
 import type { Auftrag, Meldung, Rechnung, Spielstand, Tour } from '../sim/typen'
 
-export const VERSION = 4
+export const VERSION = 5
 const KENNUNG = 'speditionssimulator'
 
 export interface Speicherdatei { format: typeof KENNUNG; version: number; gespeichertAm: string; stand: Spielstand }
@@ -30,6 +32,12 @@ const MIGRATIONEN: Record<number, (stand: any) => any> = {
       lkw: { ...s?.lkw, fahrt: fahrt && { ...fahrt, auftrag: fahrt.auftrag && mitArt(fahrt.auftrag) } },
     }
   },
+  // 4 → 5: Frachtgut und Bedarf. Angebote werden neu erzeugt, eine laufende Tour war Stückgut.
+  4: (s) => {
+    const fahrt = s?.lkw?.fahrt
+    const auftrag = fahrt?.auftrag && { ...fahrt.auftrag, gut: 'stueckgut', braucht: null }
+    return { ...s, angebote: [], lkw: { ...s?.lkw, fahrt: fahrt && { ...fahrt, auftrag } } }
+  },
 }
 
 export class SpeicherFehler extends Error {
@@ -46,7 +54,7 @@ const geld = (n: unknown) => Number.isSafeInteger(n)
 const zahlen = (o: any, muster: object) => o && Object.keys(muster).every((n) => geld(o[n]))
 
 const istAuftrag = (a: any): a is Auftrag =>
-  a && ['standard', 'termin', 'express'].includes(a.art) && gibtOrt(a.von) && gibtOrt(a.nach) && typeof a.kunde === 'string' &&
+  a && ['standard', 'termin', 'express'].includes(a.art) && gibtOrt(a.von) && gibtOrt(a.nach) && a.gut in W.frachtgut && [null, 'adr', 'kuehl', 'doppel'].includes(a.braucht) && typeof a.kunde === 'string' &&
   [a.id, a.tonnen, a.paletten, a.preis, a.ladenAb, a.ladenBis, a.lieferBis, a.zahlungszielTage, a.strafe].every(ganz)
 const istRechnung = (r: any): r is Rechnung =>
   r && typeof r.kunde === 'string' && [r.id, r.betrag, r.faellig, r.zahltAm].every(ganz)
@@ -76,11 +84,13 @@ export function auspacken(daten: unknown): Spielstand {
     fahrt = baueTour(s.lkw.konto as Lenkkonto, startMinute, von, nach, auftrag)
     pruefe(fahrt)
   }
-  return {
+  const stand: Spielstand = {
     ...(s as Spielstand),
     insolvent: s.insolvent === true,
     lkw: { ort: s.lkw.ort, fahrt, konto: s.lkw.konto, freiSeit: s.lkw.freiSeit },
     letzteNachkalkulation: s.letzteNachkalkulation ?? null,
     einstellungen: { pauseBeiAnkunft: s.einstellungen?.pauseBeiAnkunft !== false },
   }
+  // Ältere Stände sofort mit neuen Angeboten füllen, nicht erst beim nächsten Stundenwechsel.
+  return d.version < 5 && stand.firma.name ? fuelleMarkt(stand) : stand
 }

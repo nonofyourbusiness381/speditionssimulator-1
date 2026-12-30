@@ -57,7 +57,7 @@ const darfHandeln = (s: Spielstand) => !!s.firma.name && !s.insolvent && !s.lkw.
 
 export function nimmAuftrag(s: Spielstand, id: number): Spielstand {
   const a = s.angebote.find((x) => x.id === id)
-  if (!a || !darfHandeln(s)) return s
+  if (!a || a.braucht || !darfHandeln(s)) return s
   const { tour, zuSpaetZumLaden } = kalkuliere(s, a)
   if (zuSpaetZumLaden) return s
   return losfahren({ ...s, angebote: s.angebote.filter((x) => x.id !== id) }, tour)

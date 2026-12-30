@@ -29,13 +29,18 @@
 
 ## Aufträge und Geld (Phase 2)
 - Nur Frachten innerhalb Deutschlands, ein LKW, ein Fahrer, ein Auftrag je Fahrt (auch leichte Ladungen).
-- 60 Angebote, stündlich verschwinden rund 8 % und neue kommen nach. Ladebeginn in 1 bis 17 Stunden.
-- Nach Anteil fester Kosten zeigen im Mittel nur etwa 4 der 60 Angebote einen Gewinn (1 bis 10).
-- Preis = (80 € + km × 1,20 bis 1,50 €) × Gewichtsfaktor (0,7 + 0,0165 je Tonne) × Art
-  (Standard 1,0, Termin 1,18, Express 1,4). Alles **Schätzung**, bewusst etwas unter Markt, weil
-  Rampenwartezeiten und Umwege noch fehlen.
+- Markt nach Umkreis: rund um jede deutsche Stadt mindestens 55 fahrbare Angebote (200 km Straße),
+  zusammen mit gesperrten rund 60 bis 100. Deutschlandweit etwa 550. Stündlich wechseln rund 8 %.
+- Frachtgüter mit eigenen Preisfaktoren; 3 % Ausreißer (1,35- bis 1,8-fach).
+- Gefahrgut, Kühlware und Express mit Doppelbesetzung (ab 450 km) sind sichtbar, aber noch gesperrt.
+- Laden und Entladen je 2,5 Stunden inklusive Wartezeit an der Rampe.
+- Nach Anteil fester Kosten zeigen im Mittel nur etwa 3 von 61 fahrbaren Angeboten einen Gewinn,
+  rund 25 decken die direkten Kosten.
+- Preis = (50 € + km × 1,05 bis 1,35 €) × Gewichtsfaktor (0,7 + 0,0165 je Tonne) × Art
+  (Standard 1,0, Termin 1,18, Express 1,4) × Frachtgut; Doppelbesetzung zusätzlich × 1,6. Alles
+  **Schätzung**, bewusst unter Angebotspreisen, damit die große Auswahl nicht zu leicht Gewinn bringt.
 - Verbrauch: 24 l/100 km leer, plus 0,32 l je Tonne Ladung (**Schätzung**).
-- Jedes Angebot passt auf den Auflieger; Gewicht und Paletten begrenzen noch nichts.
+- Gewicht und Paletten begrenzen noch nichts.
 - Maut gilt auf allen Kilometern (auch Landstraße und Stadt wie Autobahn/Bundesstraße).
 - Diesel wird nach Tourende abgerechnet, ohne Tankstopps, ohne Großkundenrabatt und Umsatzsteuer.
 - Spesen je volle 24 Stunden einer Tour plus Rest über 8 Stunden, nicht je Kalendertag.
@@ -43,13 +48,13 @@
 - Kunden zahlen immer; jeder fünfte verspätet. Keine Mahnungen oder Forderungsausfälle (Phase 4).
 - Keine Steuern, keine Abschreibung, keine Bilanz (Phase 4).
 - Zahlungsunfähig: 14 Tage lang unter dem Überziehungsrahmen von 10.000 €. Rettung: Factoring und Zahlungseingänge.
-- Ladezeiten je 90 Minuten fest. Keine Lizenz- und Kapitalprüfung bei der Gründung.
+- Keine Lizenz- und Kapitalprüfung bei der Gründung.
 
 ## Testspieler (je 10 Läufe über 2 Jahre, Stand 30.12.2026)
-| Strategie | pleite | Vermögen im Mittel |
+| Spielweise | pleite | Vermögen nach 2 Jahren (Ø) |
 |---|---|---|
-| planlos | 10 von 10, nach rund 4 Monaten | −31.000 € |
-| solide | 0 von 10 | 28.000 € |
-| optimiert | 0 von 10 | 35.000 € |
+| planlos | 10/10 nach rund 4 Monaten | −36.000 € |
+| solide | 0/10 | 32.000 € |
+| optimiert | 0/10 | 46.000 € |
 
-Start ist −15.000 € (25.000 € Guthaben, 40.000 € Kredit). Neu berechnen: `npm run testspieler`.
+Startwert: −15.000 € (Guthaben minus Kredit). Neu berechnen: `npm run testspieler`.
