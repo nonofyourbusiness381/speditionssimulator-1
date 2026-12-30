@@ -27,7 +27,17 @@ header { display: flex; align-items: center; gap: 16px; padding: 8px 12px; paddi
 .uhr strong { font-size: 1.5rem; }
 .uhr span { color: var(--leise); font-size: 0.85rem; }
 .tempo { display: flex; gap: 4px; }
-.menueknopf { margin-left: auto; }
+.fuhrparkknopf { margin-left: auto; }
+.ansicht-fuhrpark main { display: block; overflow-y: auto; }
+.ansicht-fuhrpark .karte, .ansicht-fuhrpark aside, .ansicht-fuhrpark .auswahl, .ansicht-fuhrpark .kurzstatus { display: none; }
+.fuhrpark { padding: 0 16px 24px; }
+.fahrzeug { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 16px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: 12px; }
+.fahrzeug > div { display: flex; flex-direction: column; }
+.fahrzeug span, .fahrzeug small { color: var(--leise); font-size: 0.8rem; }
+.fahrzeug .folge { grid-column: 1 / -1; }
+.fuhrpark .filter { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.fuhrpark .auftragsliste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 8px; align-items: start; }
+.fuhrpark .auftrag { margin: 0; background: var(--flaeche); }
 .warnung { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 12px; background: var(--warn); }
 input { font: inherit; color: var(--text); background: var(--flaeche); border: 1px solid var(--linie); border-radius: 6px; min-height: 40px; padding: 4px 10px; }
 label input:not([type=checkbox]) { display: block; width: 100%; margin-top: 2px; }
@@ -88,14 +98,15 @@ summary { cursor: pointer; min-height: 36px; }
   aside { padding-top: 4px; }
   .tempo { width: 100%; }
   .tempo button { flex: 1; padding: 4px; min-height: 44px; }
-  .lang, .menueknopf { display: none; }
+  .lang, .menueknopf, .fuhrparkknopf { display: none; }
   main { display: block; }
+  .fuhrpark { padding: 0 8px 16px; }
   .karte { position: absolute; inset: 0; }
   aside { position: absolute; inset: 0; border: 0; display: none; }
   .ansicht-auftraege aside, .ansicht-tour aside, .ansicht-finanzen aside, .ansicht-menue aside { display: block; }
   button, select { min-height: 44px; }
   .kurzstatus { display: block; position: absolute; left: 8px; bottom: 20px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 6px; padding: 4px 10px; font-size: 0.85rem; }
   .app:not(.ansicht-karte) .kurzstatus, .app:not(.ansicht-karte) .auswahl { display: none; }
-  nav button { padding: 4px 2px; font-size: 0.82rem; }
-  nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px 8px max(6px, env(safe-area-inset-bottom)); background: var(--flaeche); border-top: 1px solid var(--linie); }
+  nav button { padding: 4px 0; font-size: 0.75rem; min-width: 0; }
+  nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 6px 8px max(6px, env(safe-area-inset-bottom)); background: var(--flaeche); border-top: 1px solid var(--linie); }
 }

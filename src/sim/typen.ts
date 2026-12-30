@@ -63,6 +63,7 @@ export interface Rechnung { id: number; kunde: string; betrag: number; faellig: 
 export type Meldung = { minute: number } & (
   | { art: 'abfahrt'; von: string; nach: string }
   | { art: 'ankunft'; nach: string }
+  | { art: 'absage'; kunde: string; cent: number }
   | { art: 'geliefert'; nach: string; cent: number; strafe: number }
   | { art: 'zahlung'; kunde: string; cent: number }
   | { art: 'fixkosten'; cent: number }
@@ -94,7 +95,7 @@ export interface Spielstand {
   restschuld: number
   insolvenzAb: number | null
   insolvent: boolean
-  lkw: { ort: string; fahrt: Tour | null; konto: Lenkkonto; freiSeit: number }
+  lkw: { ort: string; fahrt: Tour | null; folge: Auftrag[]; konto: Lenkkonto; freiSeit: number }
   angebote: Auftrag[]
   rechnungen: Rechnung[]
   buch: Buchhaltung

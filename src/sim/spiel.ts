@@ -28,7 +28,7 @@ export function neuesSpiel(seed: number): Spielstand {
     restschuld: W.kredit,
     insolvenzAb: null,
     insolvent: false,
-    lkw: { ort: spielwerte.startOrt.wert, fahrt: null, konto: neuesKonto(), freiSeit: 0 },
+    lkw: { ort: spielwerte.startOrt.wert, fahrt: null, folge: [], konto: neuesKonto(), freiSeit: 0 },
     angebote: [],
     rechnungen: [],
     buch: leeresBuch(),
@@ -48,25 +48,49 @@ const melde = (s: Spielstand, m: Meldung): Spielstand => ({ ...s, meldungen: [m,
 
 function losfahren(s: Spielstand, tour: Tour): Spielstand {
   return melde(
-    { ...s, lkw: { ort: s.lkw.ort, fahrt: tour, konto: ausgeruht(s), freiSeit: s.minute } },
+    { ...s, lkw: { ort: s.lkw.ort, fahrt: tour, folge: s.lkw.folge, konto: ausgeruht(s), freiSeit: s.minute } },
     { minute: s.minute, art: 'abfahrt', von: tour.von, nach: tour.nach },
   )
 }
 
 const darfHandeln = (s: Spielstand) => !!s.firma.name && !s.insolvent && !s.lkw.fahrt
 
+/** Steht der LKW, fährt er sofort los; sonst wird der Auftrag als Folgetour eingeplant. */
 export function nimmAuftrag(s: Spielstand, id: number): Spielstand {
   const a = s.angebote.find((x) => x.id === id)
-  if (!a || a.braucht || !darfHandeln(s)) return s
+  if (!a || a.braucht || !s.firma.name || s.insolvent || s.lkw.folge.length >= W.maxFolgetouren) return s
   const { tour, zuSpaetZumLaden } = kalkuliere(s, a)
   if (zuSpaetZumLaden) return s
-  return losfahren({ ...s, angebote: s.angebote.filter((x) => x.id !== id) }, tour)
+  const ohne = { ...s, angebote: s.angebote.filter((x) => x.id !== id) }
+  const geplant = s.lkw.fahrt ? { ...ohne, lkw: { ...s.lkw, folge: [...s.lkw.folge, a] } } : losfahren(ohne, tour)
+  return fuelleMarkt(geplant, false) // sofort Folgeladungen am neuen Ziel anbieten
+}
+
+/** Die letzte Folgetour wieder absagen. Der Kunde verlangt dafür die Vertragsstrafe. */
+export function sageAb(s: Spielstand): Spielstand {
+  const a = s.lkw.folge[s.lkw.folge.length - 1]
+  if (!a || s.insolvent) return s
+  const neu = {
+    ...s,
+    kontostand: s.kontostand - a.strafe,
+    lkw: { ...s.lkw, folge: s.lkw.folge.slice(0, -1) },
+    buch: { ...s.buch, erloese: s.buch.erloese - a.strafe },
+  }
+  return pruefeKonto(s, melde(neu, { minute: s.minute, art: 'absage', kunde: a.kunde, cent: a.strafe }))
+}
+
+/** Nach einer Tour geht es ohne Halt mit der nächsten geplanten weiter. */
+function starteFolge(s: Spielstand): Spielstand {
+  const [a, ...rest] = s.lkw.folge
+  if (!a || s.lkw.fahrt) return s
+  const tour = baueTour(s.lkw.konto, s.minute, s.lkw.ort, a.nach, a)!
+  return losfahren({ ...s, lkw: { ...s.lkw, folge: rest } }, tour)
 }
 
 export function leerfahrt(s: Spielstand, nach: string): Spielstand {
   if (!darfHandeln(s)) return s
   const tour = baueTour(ausgeruht(s), s.minute, s.lkw.ort, nach, null)
-  return tour ? losfahren(s, tour) : s
+  return tour ? fuelleMarkt(losfahren(s, tour), false) : s
 }
 
 /** Rechnung sofort zu Geld machen, gegen Gebühr. */
@@ -99,7 +123,7 @@ function beendeTour(s: Spielstand): Spielstand {
   const a = tour.auftrag
   let neu: Spielstand = {
     ...s,
-    lkw: { ort: tour.nach, fahrt: null, konto: tour.kontoEnde, freiSeit: tour.ende },
+    lkw: { ort: tour.nach, fahrt: null, folge: s.lkw.folge, konto: tour.kontoEnde, freiSeit: tour.ende },
     kontostand: s.kontostand - summe(k),
     buch: {
       ...s.buch,
@@ -168,7 +192,7 @@ interface Termin { minute: number; pausiert: boolean; tue: (s: Spielstand) => Sp
 function naechsterTermin(s: Spielstand): Termin | null {
   if (!s.firma.name || s.insolvent) return null
   const t: Termin[] = []
-  if (s.lkw.fahrt) t.push({ minute: s.lkw.fahrt.ende, pausiert: s.einstellungen.pauseBeiAnkunft, tue: beendeTour })
+  if (s.lkw.fahrt) t.push({ minute: s.lkw.fahrt.ende, pausiert: s.einstellungen.pauseBeiAnkunft, tue: (x) => starteFolge(beendeTour(x)) })
   for (const r of s.rechnungen)
     t.push({
       minute: r.zahltAm,

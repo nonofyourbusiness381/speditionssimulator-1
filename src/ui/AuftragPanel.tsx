@@ -4,7 +4,7 @@ import W from '../data/wirtschaft.json'
 import { findeRoute, ort } from '../sim/netz'
 import type { Auftragsart, Spielstand } from '../sim/typen'
 import { imUmkreis } from '../sim/markt'
-import { kalkuliere } from '../sim/tour'
+import { kalkuliere, naechsterStart } from '../sim/tour'
 import { Begriff, OrtOptionen } from './Bausteine'
 import { dauer, euro, km, tag, uhr } from './format'
 import { T } from './texte'
@@ -24,7 +24,10 @@ interface Props {
 }
 
 export function AuftragPanel({ stand, um, setUm, gewaehlt, waehle, nimm }: Props) {
-  const frei = !stand.lkw.fahrt
+  const unterwegs = !!stand.lkw.fahrt
+  const planbar = stand.lkw.folge.length < W.maxFolgetouren
+  // Ausgangspunkt der nächsten Tour: jetzt oder nach den schon geplanten.
+  const start = useMemo(() => naechsterStart(stand), [stand])
   const [sortierung, setSortierung] = useState<Sortierung>('ergebnis')
   const [art, setArt] = useState<Auftragsart | ''>('')
   const [umkreis, setUmkreis] = useState(W.marktUmkreisKm)
@@ -33,13 +36,12 @@ export function AuftragPanel({ stand, um, setUm, gewaehlt, waehle, nimm }: Props
 
   // Neu rechnen nur, wenn sich der Stand ändert (höchstens einmal je Spielminute).
   const zeilen = useMemo(() => {
-    const standort = stand.lkw.fahrt?.nach ?? stand.lkw.ort
     return stand.angebote.filter((a) => imUmkreis(um, a.von, umkreis)).map((a) => {
-      const k = stand.lkw.fahrt || a.braucht ? null : kalkuliere(stand, a)
-      const anfahrt = a.von === standort ? 0 : findeRoute(standort, a.von)!.km
+      const k = !planbar || a.braucht ? null : kalkuliere(stand, a, start)
+      const anfahrt = a.von === start.ort ? 0 : findeRoute(start.ort, a.von)!.km
       return { a, k, anfahrt, jeKm: a.preis / findeRoute(a.von, a.nach)!.km }
     })
-  }, [stand, um, umkreis])
+  }, [stand, um, umkreis, start, planbar])
 
   const wert: Record<Sortierung, (z: (typeof zeilen)[0]) => number> = {
     ergebnis: (z) => (z.k ? (z.k.zuSpaetZumLaden ? -1e12 : z.k.jeTag) : z.a.braucht ? -2e12 : z.jeKm),
@@ -48,17 +50,19 @@ export function AuftragPanel({ stand, um, setUm, gewaehlt, waehle, nimm }: Props
     anfahrt: (z) => -z.anfahrt,
     laden: (z) => -z.a.ladenAb,
   }
-  const sichtbar = zeilen
+  // Beim Vorausplanen nur zeigen, was nach den laufenden Touren noch erreichbar ist.
+  const erreichbar = unterwegs ? zeilen.filter((z) => (z.k ? !z.k.zuSpaetZumLaden : z.a.ladenBis > start.minute)) : zeilen
+  const sichtbar = erreichbar
     .filter((z) => z.a.id === gewaehlt || (
       (!art || z.a.art === art) &&
       (!nurFahrbar || !z.a.braucht) &&
-      (!nurGewinn || (z.k ? z.k.ergebnis > 0 && !z.k.zuSpaetZumLaden : !frei && !z.a.braucht))))
+      (!nurGewinn || (z.k ? z.k.ergebnis > 0 && !z.k.zuSpaetZumLaden : !planbar && !z.a.braucht))))
     .sort((x, y) => wert[sortierung](y) - wert[sortierung](x))
 
   return (
     <section>
       <h2>{T.auftraege}</h2>
-      <p className="hinweis">{frei ? T.auftragHinweis : T.auftragLaeuft}</p>
+      <p className="hinweis">{!planbar ? T.folgeVoll(W.maxFolgetouren) : unterwegs ? T.folgeHinweis(ort(start.ort).name, zeit(start.minute)) : T.auftragHinweis}</p>
       <div className="filter">
         <label>{T.rundUm}
           <select value={um} onChange={(e) => setUm(e.target.value)}><OrtOptionen /></select>
@@ -82,8 +86,9 @@ export function AuftragPanel({ stand, um, setUm, gewaehlt, waehle, nimm }: Props
         <label className="haken"><input type="checkbox" checked={nurFahrbar} onChange={(e) => setNurFahrbar(e.target.checked)} />{T.nurFahrbar}</label>
         <label className="haken"><input type="checkbox" checked={nurGewinn} onChange={(e) => setNurGewinn(e.target.checked)} />{T.nurGewinn}</label>
       </div>
-      <p className="hinweis">{T.anzahl(sichtbar.length, zeilen.length)}</p>
-      {sichtbar.length === 0 && <p>{zeilen.length ? T.nichtsGefunden : T.keinMarkt}</p>}
+      <p className="hinweis">{T.anzahl(sichtbar.length, erreichbar.length)}</p>
+      {sichtbar.length === 0 && <p>{erreichbar.length ? T.nichtsGefunden : zeilen.length ? T.keineAuftraege : T.keinMarkt}</p>}
+      <div className="auftragsliste">
       {sichtbar.map(({ a, k, anfahrt, jeKm }) => {
         const offen = gewaehlt === a.id
         return (
@@ -134,7 +139,7 @@ export function AuftragPanel({ stand, um, setUm, gewaehlt, waehle, nimm }: Props
                     </dl>
                     {k.strafe > 0 && <p>{T.verspaetet}</p>}
                     <p className="hinweis">{a.kunde}<br />{T.besetzung}: {spielwerte.fahrerName.wert}, {spielwerte.fahrzeugName.wert}</p>
-                    {k.zuSpaetZumLaden ? <p>{T.zuSpaet}</p> : <button className="haupt" onClick={() => nimm(a.id)}>{T.annehmen}</button>}
+                    {k.zuSpaetZumLaden ? <p>{T.zuSpaet}</p> : <button className="haupt" onClick={() => nimm(a.id)}>{unterwegs ? T.folgeAnnehmen : T.annehmen}</button>}
                   </>
                 )}
               </div>
@@ -142,6 +147,7 @@ export function AuftragPanel({ stand, um, setUm, gewaehlt, waehle, nimm }: Props
           </article>
         )
       })}
+      </div>
     </section>
   )
 }

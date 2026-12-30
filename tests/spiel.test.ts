@@ -3,9 +3,9 @@ import { KANTEN, ORTE, findeRoute } from '../src/sim/netz'
 import W from '../src/data/wirtschaft.json'
 import { imUmkreis } from '../src/sim/markt'
 import { fixkostenMonat, kreditRate, tourKosten } from '../src/sim/kosten'
-import { datum, factoring, gruende, leerfahrt, lkwPosition, naechsterMonatsanfang, neuesSpiel, nimmAuftrag, vorruecken } from '../src/sim/spiel'
+import { datum, factoring, gruende, leerfahrt, lkwPosition, naechsterMonatsanfang, neuesSpiel, nimmAuftrag, sageAb, vorruecken } from '../src/sim/spiel'
 import { simuliere } from '../src/sim/testspieler'
-import { kalkuliere } from '../src/sim/tour'
+import { folgeTouren, kalkuliere } from '../src/sim/tour'
 import type { Spielstand } from '../src/sim/typen'
 
 describe('Straßennetz', () => {
@@ -75,10 +75,37 @@ describe('Fahrt und Uhr', () => {
     const pause = s.lkw.fahrt!.abschnitte.find((a) => a.art === 'pause')!
     expect(lkwPosition(s, pause.start).pos).toEqual(lkwPosition(s, pause.start + pause.dauer).pos)
   })
-  it('nimmt während einer Fahrt keine zweite an', () => {
+  it('startet während einer Fahrt keine zweite', () => {
     const s = start()
     expect(leerfahrt(s, 'berlin')).toBe(s)
-    expect(nimmAuftrag(s, s.angebote[0].id)).toBe(s)
+  })
+  const mitFolge = () => {
+    const los = nimmAuftrag(firma(), machbar(firma()).id)
+    return nimmAuftrag(los, machbar(los).id)
+  }
+  it('plant eine Folgetour ein und fährt sie direkt im Anschluss', () => {
+    const s = mitFolge()
+    expect(s.lkw.folge).toHaveLength(1)
+    const erwartet = folgeTouren(s)[0]
+    expect(erwartet.startMinute).toBe(s.lkw.fahrt!.ende)
+    expect(erwartet.von).toBe(s.lkw.fahrt!.nach)
+    const danach = vorruecken(ohnePause(s), s.lkw.fahrt!.ende - s.minute).stand
+    expect(danach.lkw.folge).toHaveLength(0)
+    expect(danach.lkw.fahrt).toEqual(erwartet)
+  })
+  it('bietet auch für den Zeitpunkt danach genug erreichbare Folgeladungen', () => {
+    for (let seed = 1; seed <= 3; seed++) {
+      const f = gruende(neuesSpiel(seed), 'Test', 'erfurt')
+      const s = nimmAuftrag(f, machbar(f).id)
+      const n = s.angebote.filter((a) => !a.braucht && imUmkreis(s.lkw.fahrt!.nach, a.von, 200) && !kalkuliere(s, a).zuSpaetZumLaden)
+      expect(n.length).toBeGreaterThanOrEqual(45)
+    }
+  })
+  it('sagt eine Folgetour gegen Vertragsstrafe ab', () => {
+    const s = mitFolge()
+    const r = sageAb(s)
+    expect(r.lkw.folge).toHaveLength(0)
+    expect(r.kontostand).toBe(s.kontostand - s.lkw.folge[0].strafe)
   })
 })
 

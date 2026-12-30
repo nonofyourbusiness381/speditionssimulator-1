@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { factoring, gruende, lkwPosition, neuesSpiel, nimmAuftrag } from '../sim/spiel'
+import { factoring, gruende, lkwPosition, neuesSpiel, nimmAuftrag, sageAb } from '../sim/spiel'
 import { ort } from '../sim/netz'
-import { ausgeruht, baueTour } from '../sim/tour'
+import { baueTour, naechsterStart } from '../sim/tour'
 import { AuftragPanel } from './AuftragPanel'
 import { FinanzPanel } from './FinanzPanel'
+import { Fuhrpark } from './Fuhrpark'
 import { Gruendung } from './Gruendung'
 import { Karte } from './Karte'
 import { Menue, type Darstellung } from './Menue'
@@ -13,7 +14,7 @@ import { T } from './texte'
 import { useSpiel, type Tempo } from './useSpiel'
 
 const TEMPI: Tempo[] = [1, 5, 15, 60]
-type Ansicht = 'karte' | 'auftraege' | 'tour' | 'finanzen' | 'menue'
+type Ansicht = 'karte' | 'fuhrpark' | 'auftraege' | 'tour' | 'finanzen' | 'menue'
 const REITER = ['auftraege', 'tour', 'finanzen'] as const
 
 function gespeicherteDarstellung(): Darstellung {
@@ -54,7 +55,7 @@ export function App() {
     setAuftragId(null)
     setSuchOrt(null)
     setAuswahl(null)
-  }, [stand.lkw.ort, stand.lkw.fahrt, stand.seed])
+  }, [stand.lkw.ort, stand.lkw.fahrt, stand.lkw.folge, stand.seed])
 
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
@@ -70,13 +71,18 @@ export function App() {
   const fahrt = stand.lkw.fahrt
   const vorschau = useMemo(() => {
     const a = stand.angebote.find((x) => x.id === auftragId)
-    if (fahrt || (!a && !ziel)) return null
-    return baueTour(ausgeruht(stand), stand.minute, stand.lkw.ort, a ? a.nach : ziel, a ?? null)
+    if (!a && (fahrt || !ziel)) return null
+    const ab = naechsterStart(stand)
+    return baueTour(ab.konto, ab.minute, ab.ort, a ? a.nach : ziel, a ?? null)
   }, [stand, fahrt, auftragId, ziel])
   // Auf dem PC zeigt die Seitenleiste neben der Karte immer einen Reiter.
   const reiter = ansicht === 'karte' ? (fahrt ? 'tour' : 'auftraege') : ansicht
   const pos = lkwPosition(stand, minute).pos
-  const lkwOrt = fahrt?.nach ?? stand.lkw.ort
+  const lkwOrt = useMemo(() => naechsterStart(stand).ort, [stand.lkw]) // nach allen geplanten Touren
+  const liste = (nachAnnahme: () => void) => (
+    <AuftragPanel stand={stand} um={suchOrt ?? lkwOrt} setUm={(id) => { setSuchOrt(id); setAuftragId(null) }} gewaehlt={auftragId}
+      waehle={(id) => { setAuftragId(id); setZiel('') }} nimm={(id) => { spiel.aendere((s) => nimmAuftrag(s, id)); nachAnnahme() }} />
+  )
 
   if (!spiel.bereit) return null
 
@@ -98,6 +104,7 @@ export function App() {
           ))}
           <button onClick={springe} title={`${T.naechstes} (N)`} aria-label={T.naechstes}>⏭<span className="lang"> {T.naechstesKurz}</span></button>
         </div>
+        <button className="fuhrparkknopf" aria-pressed={ansicht === 'fuhrpark'} onClick={() => setAnsicht(ansicht === 'fuhrpark' ? 'karte' : 'fuhrpark')}>🚛 {T.fuhrpark}</button>
         <button className="menueknopf" aria-pressed={ansicht === 'menue'} onClick={() => setAnsicht(ansicht === 'menue' ? 'karte' : 'menue')}>☰ {T.menue}</button>
       </header>
       {(stand.kontostand < 0 || stand.insolvenzAb !== null) && !stand.insolvent && (
@@ -126,17 +133,17 @@ export function App() {
             <button onClick={() => setAuswahl(null)}>{T.schliessen}</button>
           </div>
         )}
+        {ansicht === 'fuhrpark' && <Fuhrpark stand={stand} minute={minute} absagen={() => spiel.aendere(sageAb)} auftraege={liste(() => {})} />}
         <aside>
-          {reiter !== 'menue' && (
+          {reiter !== 'menue' && reiter !== 'fuhrpark' && (
             <div className="reiter">
               {REITER.map((r) => <button key={r} aria-pressed={reiter === r} onClick={() => setAnsicht(r)}>{T[r]}</button>)}
             </div>
           )}
-          {reiter === 'menue' ? (
+          {reiter === 'fuhrpark' ? null : reiter === 'menue' ? (
             <Menue stand={stand} aendere={spiel.aendere} uebernehme={spiel.uebernehme} seed={spiel.zufallsSeed} gespeichertAm={spiel.gespeichertAm} speichereJetzt={spiel.speichereJetzt} darstellung={darstellung} setDarstellung={setDarstellung} />
           ) : reiter === 'auftraege' ? (
-            <AuftragPanel stand={stand} um={suchOrt ?? lkwOrt} setUm={(id) => { setSuchOrt(id); setAuftragId(null) }} gewaehlt={auftragId} waehle={(id) => { setAuftragId(id); setZiel('') }}
-              nimm={(id) => { spiel.aendere((s) => nimmAuftrag(s, id)); setAnsicht('karte') }} />
+            liste(() => setAnsicht('karte'))
           ) : reiter === 'finanzen' ? (
             <FinanzPanel stand={stand} factoring={(id) => spiel.aendere((s) => factoring(s, id))} />
           ) : (
@@ -147,7 +154,7 @@ export function App() {
         {fahrt && <div className="kurzstatus">▶ {T.ankunft} {uhr(fahrt.ende)} · {T.restzeit} {dauer(fahrt.ende - minute)}</div>}
       </main>
       <nav>
-        {(['karte', ...REITER, 'menue'] as const).map((a) => (
+        {(['karte', 'fuhrpark', ...REITER, 'menue'] as const).map((a) => (
           <button key={a} aria-current={ansicht === a ? 'page' : undefined} onClick={() => setAnsicht(a)}>{T[a]}</button>
         ))}
       </nav>

@@ -1,6 +1,7 @@
 import W from '../data/wirtschaft.json'
 import { neuesKonto, planeFahrt } from './lenkzeiten'
 import { ORTE, findeRoute } from './netz'
+import { naechsterStart } from './tour'
 import type { Auftrag, Auftragsart, Bedarf, Frachtgut, Spielstand } from './typen'
 import { wuerfle } from './zufall'
 
@@ -27,7 +28,7 @@ const GUT_SUMME = GUETER.reduce((s, [, g]) => s + g.anteil, 0)
  * Entfernt abgelaufene Angebote und füllt den Markt auf: Rund um jede Stadt gibt es mindestens
  * `marktMindestens` Angebote, die ein normaler Planenzug mit einem Fahrer fahren kann.
  */
-export function fuelleMarkt(s: Spielstand): Spielstand {
+export function fuelleMarkt(s: Spielstand, mitAbgang = true): Spielstand {
   let zufall = s.zufall
   let nummer = s.naechsteNummer
   const w = () => {
@@ -48,7 +49,7 @@ export function fuelleMarkt(s: Spielstand): Spielstand {
   }
 
   // Jede Stunde verschwinden auch einige noch gültige Angebote: Die Konkurrenz greift zu.
-  const angebote: Auftrag[] = s.angebote.filter((a) => a.ladenBis > s.minute && w() * 100 >= W.marktAbgangProzent)
+  const angebote: Auftrag[] = s.angebote.filter((a) => a.ladenBis > s.minute && (!mitAbgang || w() * 100 >= W.marktAbgangProzent))
 
   const um = nachbarStaedte()
   const anzahl = new Map<string, number>(STAEDTE.map((id) => [id, 0]))
@@ -57,24 +58,17 @@ export function fuelleMarkt(s: Spielstand): Spielstand {
   }
   angebote.forEach(zaehle)
 
-  for (;;) {
-    let duenn = STAEDTE[0]
-    for (const id of STAEDTE) if (anzahl.get(id)! < anzahl.get(duenn)!) duenn = id
-    if (anzahl.get(duenn)! >= W.marktMindestens) break
-    // Abholort im Umkreis der dünnsten Stadt, möglichst ohne volle Gegenden weiter zu füllen.
-    const last = um.get(duenn)!.map((id) => [id, Math.max(...um.get(id)!.map((n) => anzahl.get(n)!))] as const)
-    const grenze = Math.min(...last.map(([, n]) => n)) + 8
-    const von = aus(last.filter(([, n]) => n <= grenze))[0]
-
+  /** Legt ein Angebot ab `von` an; false, wenn das gewürfelte Ziel zu nah liegt. */
+  const biete = (von: string, abholung: () => number) => {
     const nach = aus(STAEDTE)
     const route = findeRoute(von, nach)
-    if (!route || route.km < 90) continue
+    if (!route || route.km < 90) return false
     const sorte = art()
     const regel = W.auftragsarten[sorte]
     const [ware, g] = gut()
     const doppel = sorte === 'express' && route.km >= W.doppelAbKm
     const braucht = (g.braucht ?? (doppel ? 'doppel' : null)) as Bedarf | null
-    const ladenAb = Math.ceil((s.minute + 60 + w() * 16 * 60) / 60) * 60
+    const ladenAb = Math.ceil(abholung() / 60) * 60
     // Kürzestmögliche regelkonforme Fahrzeit mit ausgeruhtem Fahrer, plus Puffer je nach Auftragsart.
     // Zu zweit wird ohne Pausen durchgefahren.
     const frueheste = doppel
@@ -114,6 +108,30 @@ export function fuelleMarkt(s: Spielstand): Spielstand {
     }
     angebote.push(angebot)
     zaehle(angebot)
+    return true
+  }
+
+  for (;;) {
+    let duenn = STAEDTE[0]
+    for (const id of STAEDTE) if (anzahl.get(id)! < anzahl.get(duenn)!) duenn = id
+    if (anzahl.get(duenn)! >= W.marktMindestens) break
+    // Abholort im Umkreis der dünnsten Stadt, möglichst ohne volle Gegenden weiter zu füllen.
+    const last = um.get(duenn)!.map((id) => [id, Math.max(...um.get(id)!.map((n) => anzahl.get(n)!))] as const)
+    const grenze = Math.min(...last.map(([, n]) => n)) + 8
+    const von = aus(last.filter(([, n]) => n <= grenze))[0]
+    // Die meisten Ladungen sind kurzfristig, einige bis zu zwei Tage im Voraus.
+    biete(von, () => s.minute + 60 + w() ** 2 * W.ladevorlaufStundenMax * 60)
+  }
+
+  // Folgeladungen: Ist der LKW unterwegs, gibt es auch für die Zeit und den Ort, an dem er frei wird, genug Auswahl.
+  if (s.lkw.fahrt) {
+    const start = naechsterStart(s)
+    const nahe = STAEDTE.filter((id) => imUmkreis(start.ort, id, W.marktUmkreisKm))
+    const frueh = start.minute + W.folgeAnfahrtStunden * 60
+    let passend = angebote.filter((a) => !a.braucht && a.ladenAb >= frueh && imUmkreis(start.ort, a.von, W.marktUmkreisKm)).length
+    for (let versuch = 0; nahe.length && passend < W.marktMindestens && versuch < 500; versuch++) {
+      if (biete(aus(nahe), () => frueh + w() * 24 * 60) && !angebote[angebote.length - 1].braucht) passend++
+    }
   }
   return { ...s, angebote, zufall, naechsteNummer: nummer }
 }

@@ -1,10 +1,11 @@
 import { useMemo } from 'react'
 import { ort } from '../sim/netz'
-import { abschnittBei, leerfahrt, lenkkonto } from '../sim/spiel'
+import { abschnittBei, leerfahrt, lenkkonto, sageAb } from '../sim/spiel'
 import { ausgeruht, baueTour } from '../sim/tour'
 import type { Meldung, Spielstand, Tour } from '../sim/typen'
 import { tourKosten, summe } from '../sim/kosten'
 import { OrtOptionen } from './Bausteine'
+import { Folgetouren } from './Folgetouren'
 import { dauer, euro, km, tag, uhr } from './format'
 import { T } from './texte'
 
@@ -16,6 +17,7 @@ function meldungsText(m: Meldung): string {
     case 'zahlung': return `€ ${T.zahlung(m.kunde, euro(m.cent))}`
     case 'fixkosten': return `€ ${T.fixGebucht(euro(m.cent))}`
     case 'konto': return `⚠ ${T.kontoMinus(euro(m.cent))}`
+    case 'absage': return `✗ ${T.absageMeldung(m.kunde, euro(m.cent))}`
     case 'insolvent': return `✗ ${T.insolventMeldung}`
   }
 }
@@ -74,6 +76,8 @@ export function TourPanel({ stand, minute, ziel, setZiel, aendere, losgefahren }
             <dt>{T.heute}</dt><dd>{dauer(konto.tagLenk)}</dd>
             <dt>{T.dieseWoche}</dt><dd>{dauer(konto.wocheLenk)}</dd>
           </dl>
+          <h3>{T.folgetouren}</h3>
+          <Folgetouren stand={stand} absagen={() => aendere(sageAb)} />
           <Halte fahrt={fahrt} ab={minute} />
         </>
       ) : (

@@ -32,6 +32,9 @@
 - Markt nach Umkreis: rund um jede deutsche Stadt mindestens 55 fahrbare Angebote (200 km Straße),
   zusammen mit gesperrten rund 60 bis 100. Deutschlandweit etwa 550. Stündlich wechseln rund 8 %.
 - Frachtgüter mit eigenen Preisfaktoren; 3 % Ausreißer (1,35- bis 1,8-fach).
+- Bis zu 3 Folgetouren im Voraus; sie starten ohne Halt nach der vorigen Tour. Absagen geht nur bei
+  der letzten und kostet die Vertragsstrafe. Zum Ziel erzeugt der Markt gezielt passende Folgeladungen.
+- Ladebeginn meist kurzfristig, bis zu 48 Stunden im Voraus.
 - Gefahrgut, Kühlware und Express mit Doppelbesetzung (ab 450 km) sind sichtbar, aber noch gesperrt.
 - Laden und Entladen je 2,5 Stunden inklusive Wartezeit an der Rampe.
 - Nach Anteil fester Kosten zeigen im Mittel nur etwa 3 von 61 fahrbaren Angeboten einen Gewinn,
@@ -53,8 +56,8 @@
 ## Testspieler (je 10 Läufe über 2 Jahre, Stand 30.12.2026)
 | Spielweise | pleite | Vermögen nach 2 Jahren (Ø) |
 |---|---|---|
-| planlos | 10/10 nach rund 4 Monaten | −36.000 € |
-| solide | 0/10 | 32.000 € |
-| optimiert | 0/10 | 46.000 € |
+| planlos | 10/10 nach rund 4 Monaten | −40.000 € |
+| solide | 0/10 | 26.000 € |
+| optimiert | 0/10 | 38.000 € |
 
 Startwert: −15.000 € (Guthaben minus Kredit). Neu berechnen: `npm run testspieler`.

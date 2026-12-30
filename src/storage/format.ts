@@ -6,7 +6,7 @@ import { neuesSpiel } from '../sim/spiel'
 import { baueTour } from '../sim/tour'
 import type { Auftrag, Meldung, Rechnung, Spielstand, Tour } from '../sim/typen'
 
-export const VERSION = 5
+export const VERSION = 6
 const KENNUNG = 'speditionssimulator'
 
 export interface Speicherdatei { format: typeof KENNUNG; version: number; gespeichertAm: string; stand: Spielstand }
@@ -38,6 +38,8 @@ const MIGRATIONEN: Record<number, (stand: any) => any> = {
     const auftrag = fahrt?.auftrag && { ...fahrt.auftrag, gut: 'stueckgut', braucht: null }
     return { ...s, angebote: [], lkw: { ...s?.lkw, fahrt: fahrt && { ...fahrt, auftrag } } }
   },
+  // 5 → 6: Folgetouren.
+  5: (s) => ({ ...s, angebote: [], lkw: { ...s?.lkw, folge: [] } }),
 }
 
 export class SpeicherFehler extends Error {
@@ -76,6 +78,8 @@ export function auspacken(daten: unknown): Spielstand {
   pruefe(zahlen(s.buch, neuesSpiel(0).buch))
   pruefe(s.lkw && gibtOrt(s.lkw.ort) && ganz(s.lkw.freiSeit) && zahlen(s.lkw.konto, neuesKonto()))
 
+  pruefe(Array.isArray(s.lkw.folge) && s.lkw.folge.every(istAuftrag))
+
   // Eine laufende Tour wird neu berechnet, falls sich das Straßennetz geändert hat.
   let fahrt: Tour | null = null
   if (s.lkw.fahrt) {
@@ -87,10 +91,10 @@ export function auspacken(daten: unknown): Spielstand {
   const stand: Spielstand = {
     ...(s as Spielstand),
     insolvent: s.insolvent === true,
-    lkw: { ort: s.lkw.ort, fahrt, konto: s.lkw.konto, freiSeit: s.lkw.freiSeit },
+    lkw: { ort: s.lkw.ort, fahrt, folge: s.lkw.folge, konto: s.lkw.konto, freiSeit: s.lkw.freiSeit },
     letzteNachkalkulation: s.letzteNachkalkulation ?? null,
     einstellungen: { pauseBeiAnkunft: s.einstellungen?.pauseBeiAnkunft !== false },
   }
   // Ältere Stände sofort mit neuen Angeboten füllen, nicht erst beim nächsten Stundenwechsel.
-  return d.version < 5 && stand.firma.name ? fuelleMarkt(stand) : stand
+  return d.version < 6 && stand.firma.name ? fuelleMarkt(stand) : stand
 }

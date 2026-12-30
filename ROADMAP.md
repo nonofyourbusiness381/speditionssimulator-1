@@ -12,6 +12,7 @@
 | 8 | Feinschliff | offen |
 
 ## Vorgemerkt aus dem Feedback zu Phase 2
+- Folgetouren und Fuhrpark-Übersicht sind vorgezogen (vorerst ein LKW).
 - 7,5-Tonner zusätzlich zum Sattelzug disponieren (Phase 5, Fuhrpark).
 - Fahrzeugwahl mit eigenem Verbrauch: moderne LKW verdienen mehr (Phase 5).
 - Unterschiedliche Fahrerlöhne, die in die Kalkulation eingehen (Phase 5, Personal).

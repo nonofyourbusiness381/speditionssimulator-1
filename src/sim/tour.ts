@@ -47,9 +47,29 @@ export function baueTour(konto: Lenkkonto, start: number, von: string, nach: str
 
 export const ausgeruht = (s: Spielstand) => ruhen(s.lkw.konto, s.lkw.freiSeit, s.minute)
 
-/** Vorkalkulation: Was bringt dieser Auftrag, wenn der LKW jetzt losfährt? */
-export function kalkuliere(s: Spielstand, a: Auftrag) {
-  const tour = baueTour(ausgeruht(s), s.minute, s.lkw.ort, a.nach, a)!
+/** Die schon angenommenen Folgetouren, so wie sie nacheinander gefahren werden. */
+export function folgeTouren(s: Spielstand): Tour[] {
+  const touren: Tour[] = []
+  let vorher = s.lkw.fahrt
+  for (const a of s.lkw.folge) {
+    if (!vorher) break
+    vorher = baueTour(vorher.kontoEnde, vorher.ende, vorher.nach, a.nach, a)!
+    touren.push(vorher)
+  }
+  return touren
+}
+
+/** Wo, wann und mit welchem Lenkzeitkonto die nächste neue Tour beginnen würde. */
+export function naechsterStart(s: Spielstand) {
+  const letzte = folgeTouren(s).pop() ?? s.lkw.fahrt
+  return letzte
+    ? { ort: letzte.nach, minute: letzte.ende, konto: letzte.kontoEnde }
+    : { ort: s.lkw.ort, minute: s.minute, konto: ausgeruht(s) }
+}
+
+/** Vorkalkulation: Was bringt dieser Auftrag als nächste Tour (sofort oder nach den geplanten)? */
+export function kalkuliere(s: Spielstand, a: Auftrag, ab = naechsterStart(s)) {
+  const tour = baueTour(ab.konto, ab.minute, ab.ort, a.nach, a)!
   // Erster Ladebeginn: danach ist die Frage, ob wir rechtzeitig am Ladeort waren.
   const laden = tour.abschnitte.find((x) => x.art === 'arbeit')!.start
   const kosten = tourKosten(tour)
