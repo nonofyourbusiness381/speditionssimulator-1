@@ -1,0 +1,13 @@
+{
+  "startzeit": {
+    "wert": "2027-01-04T06:00:00Z",
+    "quelle": "Spielentscheidung: erster Montag 2027, 6 Uhr",
+    "stand": "2026-12-30"
+  },
+  "lkwDurchschnittKmh": {
+    "wert": 70,
+    "quelle": "SCHÄTZUNG. Grundlage: Lkw über 7,5 t dürfen in Deutschland auf Autobahnen höchstens 80 km/h fahren (§ 18 Abs. 5 StVO); Abzug für Landstraße, Ortsdurchfahrten und Verkehr.",
+    "stand": "2026-12-30"
+  },
+  "startOrt": { "wert": "hamburg", "quelle": "Spielentscheidung", "stand": "2026-12-30" }
+}

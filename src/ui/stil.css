@@ -1,0 +1,77 @@
+:root {
+  --hintergrund: #eef1f4; --flaeche: #ffffff; --text: #17202a; --leise: #52606e; --linie: #d3d9e0;
+  --akzent: #1558b0; --meer: #c9dceb; --land: #f4f2ec; --grenze: #b9b6aa; --strasse: #a9b1bb;
+  --route: #1558b0; --ort: #46525f; --lkw: #b34700; --warn: #fff1c2;
+  color-scheme: light;
+  font: 15px/1.45 system-ui, sans-serif;
+}
+:root[data-modus='dunkel'] {
+  --hintergrund: #10151b; --flaeche: #171e26; --text: #e3e8ee; --leise: #9aa7b4; --linie: #2b3642;
+  --akzent: #6aa9f4; --meer: #0e1822; --land: #202933; --grenze: #3d4a58; --strasse: #52606f;
+  --route: #6aa9f4; --ort: #b5c0cb; --lkw: #ffa45c; --warn: #4a3b0a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { background: var(--hintergrund); color: var(--text); }
+button, select { font: inherit; color: inherit; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 6px; min-height: 36px; padding: 4px 10px; }
+button { cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: default; }
+button[aria-pressed='true'], button[aria-current='page'] { border-color: var(--akzent); box-shadow: inset 0 -3px 0 var(--akzent); font-weight: 700; }
+button.haupt { width: 100%; background: var(--akzent); color: var(--flaeche); border-color: var(--akzent); font-weight: 700; }
+:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+
+.app { display: flex; flex-direction: column; height: 100dvh; }
+header { display: flex; align-items: center; gap: 16px; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); background: var(--flaeche); border-bottom: 1px solid var(--linie); }
+.uhr { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; min-width: 130px; line-height: 1.2; }
+.uhr strong { font-size: 1.5rem; }
+.uhr span { color: var(--leise); font-size: 0.85rem; }
+.tempo { display: flex; gap: 4px; }
+.menueknopf { margin-left: auto; }
+.warnung { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 12px; background: var(--warn); }
+main { flex: 1; display: grid; grid-template-columns: 1fr 340px; min-height: 0; position: relative; }
+aside { overflow-y: auto; background: var(--flaeche); border-left: 1px solid var(--linie); padding: 0 16px 24px; }
+.karte { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.karte canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.kartenknoepfe { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.kartenknoepfe button { width: 40px; height: 40px; font-size: 1.2rem; }
+.kartenquelle { position: absolute; right: 4px; bottom: 2px; font-size: 0.7rem; color: var(--leise); pointer-events: none; }
+.kurzstatus { display: none; }
+nav { display: none; }
+
+h2 { font-size: 1.05rem; margin: 18px 0 8px; }
+h3 { font-size: 0.95rem; margin: 16px 0 6px; }
+label { display: block; margin: 8px 0; color: var(--leise); }
+label select { display: block; width: 100%; margin-top: 2px; color: var(--text); }
+label.haken { display: flex; gap: 8px; align-items: center; color: var(--text); min-height: 36px; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 12px 0; }
+dt { color: var(--leise); }
+dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+progress { width: 100%; accent-color: var(--akzent); }
+.status { font-weight: 700; }
+.hinweis { color: var(--leise); font-size: 0.85rem; }
+.meldungen, .quellen { list-style: none; padding: 0; margin: 0; }
+.meldungen li { padding: 6px 0; border-bottom: 1px solid var(--linie); }
+.meldungen time { display: block; font-size: 0.75rem; color: var(--leise); }
+.quellen li { margin-bottom: 6px; font-size: 0.85rem; }
+a { color: var(--akzent); }
+.platz { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.platz div { flex: 1; display: flex; flex-direction: column; }
+.platz span { font-size: 0.8rem; color: var(--leise); }
+.reihe { display: flex; gap: 6px; flex-wrap: wrap; }
+
+@media (max-width: 760px) {
+  header { flex-wrap: wrap; gap: 6px; padding-left: 8px; padding-right: 8px; }
+  .uhr { flex-direction: row; gap: 8px; align-items: baseline; width: 100%; }
+  .tempo { width: 100%; }
+  .tempo button { flex: 1; padding: 4px; min-height: 44px; }
+  .lang, .menueknopf { display: none; }
+  main { display: block; }
+  .karte { position: absolute; inset: 0; }
+  aside { position: absolute; inset: 0; border: 0; display: none; }
+  .ansicht-tour aside, .ansicht-menue aside { display: block; }
+  button, select { min-height: 44px; }
+  .kurzstatus { display: block; position: absolute; left: 8px; bottom: 20px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 6px; padding: 4px 10px; font-size: 0.85rem; }
+  .ansicht-tour .kurzstatus, .ansicht-menue .kurzstatus { display: none; }
+  nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px 8px max(6px, env(safe-area-inset-bottom)); background: var(--flaeche); border-top: 1px solid var(--linie); }
+}
