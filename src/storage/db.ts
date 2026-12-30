@@ -1,8 +1,8 @@
 import type { Spielstand } from '../sim/typen'
 import { auspacken, verpacken, type Speicherdatei } from './format'
 
-export const PLAETZE = ['auto', '1', '2', '3'] as const
-export type Platz = (typeof PLAETZE)[number]
+// Es gibt genau einen Spielstand. Speichern überschreibt ihn.
+const PLATZ = 'auto'
 
 const LAGER = 'spielstaende'
 
@@ -29,15 +29,17 @@ async function ausfuehren<T>(modus: IDBTransactionMode, aktion: (l: IDBObjectSto
   }
 }
 
-export async function speichern(platz: Platz, stand: Spielstand): Promise<void> {
-  await ausfuehren('readwrite', (l) => l.put(verpacken(stand), platz))
+export async function speichern(stand: Spielstand): Promise<Speicherdatei> {
+  const datei = verpacken(stand)
+  await ausfuehren('readwrite', (l) => l.put(datei, PLATZ))
+  return datei
 }
 
-export async function lesen(platz: Platz): Promise<Speicherdatei | undefined> {
-  return ausfuehren('readonly', (l) => l.get(platz) as IDBRequest<Speicherdatei | undefined>)
+export async function lesen(): Promise<Speicherdatei | undefined> {
+  return ausfuehren('readonly', (l) => l.get(PLATZ) as IDBRequest<Speicherdatei | undefined>)
 }
 
-export async function laden(platz: Platz): Promise<Spielstand | null> {
-  const d = await lesen(platz)
+export async function laden(): Promise<Spielstand | null> {
+  const d = await lesen()
   return d ? auspacken(d) : null
 }

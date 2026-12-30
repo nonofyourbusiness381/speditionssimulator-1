@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import karte from '../data/karte.json'
 import { neuesSpiel } from '../sim/spiel'
 import type { Spielstand } from '../sim/typen'
-import { PLAETZE, laden, lesen, speichern, type Platz } from '../storage/db'
 import { SpeicherFehler, auspacken, verpacken } from '../storage/format'
 import { tag, uhr } from './format'
 import { T } from './texte'
@@ -14,50 +13,25 @@ interface Props {
   aendere: (f: (s: Spielstand) => Spielstand) => void
   uebernehme: (s: Spielstand) => void
   seed: () => number
+  gespeichertAm: string
+  speichereJetzt: () => Promise<boolean>
   darstellung: Darstellung
   setDarstellung: (d: Darstellung) => void
 }
 
+const zeitpunkt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
 const fehlerText = (e: unknown) => (e instanceof SpeicherFehler ? T.fehler[e.grund] : T.fehler.unbekannt)
 
-export function Menue({ stand, aendere, uebernehme, seed, darstellung, setDarstellung }: Props) {
-  const [info, setInfo] = useState<Partial<Record<Platz, string>>>({})
+export function Menue({ stand, aendere, uebernehme, seed, gespeichertAm, speichereJetzt, darstellung, setDarstellung }: Props) {
   const [meldung, setMeldung] = useState('')
-  const [frage, setFrage] = useState('') // Rückfrage direkt in der Oberfläche statt Browser-Dialog
+  const [frage, setFrage] = useState(false) // Rückfrage direkt in der Oberfläche statt Browser-Dialog
   const [dauerhaft, setDauerhaft] = useState<boolean | null>(null)
   const datei = useRef<HTMLInputElement>(null)
 
-  async function auffrischen() {
-    const neu: Partial<Record<Platz, string>> = {}
-    for (const p of PLAETZE) {
-      const d = await lesen(p).catch(() => undefined)
-      if (d?.stand) neu[p] = `${tag(d.stand.minute)} ${uhr(d.stand.minute)}`
-    }
-    setInfo(neu)
-  }
   useEffect(() => {
-    auffrischen()
     navigator.storage?.persisted?.().then(setDauerhaft)
   }, [])
 
-  async function sichern(p: Platz) {
-    setFrage('')
-    try {
-      await speichern(p, stand)
-      setMeldung(T.gespeichert)
-      await auffrischen()
-    } catch {
-      setMeldung(T.speichernFehlt)
-    }
-  }
-  async function hole(p: Platz) {
-    try {
-      const s = await laden(p)
-      if (s) uebernehme(s), setMeldung(T.geladen)
-    } catch (e) {
-      setMeldung(fehlerText(e))
-    }
-  }
   function herunterladen() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(verpacken(stand))], { type: 'application/json' }))
     const a = document.createElement('a')
@@ -92,37 +66,34 @@ export function Menue({ stand, aendere, uebernehme, seed, darstellung, setDarste
         </select>
       </label>
 
-      <h2>{T.spielstaende}</h2>
+      <h2>{T.spielstand}</h2>
+      <button className="haupt" onClick={async () => setMeldung((await speichereJetzt()) ? T.gespeichert : T.speichernFehlt)}>{T.speichern}</button>
       <p role="status">{meldung}</p>
-      {PLAETZE.map((p) => (
-        <div className="platz" key={p}>
-          <div><strong>{p === 'auto' ? T.autoPlatz : T.platz(p)}</strong><span>{info[p] ?? T.leer}</span></div>
-          {p !== 'auto' && (
-            <button onClick={() => (info[p] && frage !== p ? setFrage(p) : sichern(p))}>{frage === p ? T.ueberschreiben : T.speichern}</button>
-          )}
-          <button disabled={!info[p]} onClick={() => hole(p)}>{T.laden}</button>
-        </div>
-      ))}
+      {gespeichertAm && <p>{T.zuletzt(zeitpunkt.format(new Date(gespeichertAm)))}</p>}
+      <p className="hinweis">{T.speicherHinweis}</p>
 
-      <h3>{T.sicherung}</h3>
-      <div className="reihe">
-        <button onClick={herunterladen}>{T.herunterladen}</button>
-        <button onClick={() => datei.current!.click()}>{T.einlesen}</button>
-        <input ref={datei} type="file" accept=".json,application/json" hidden onChange={(e) => einlesen(e.target.files?.[0])} />
-      </div>
-      {dauerhaft !== null && <p className="hinweis">{dauerhaft ? T.dauerhaftJa : T.dauerhaftNein}</p>}
+      <details>
+        <summary>{T.sicherung}</summary>
+        <p className="hinweis">{T.sicherungHinweis}</p>
+        <div className="reihe">
+          <button onClick={herunterladen}>{T.herunterladen}</button>
+          <button onClick={() => datei.current!.click()}>{T.einlesen}</button>
+          <input ref={datei} type="file" accept=".json,application/json" hidden onChange={(e) => einlesen(e.target.files?.[0])} />
+        </div>
+        {dauerhaft !== null && <p className="hinweis">{dauerhaft ? T.dauerhaftJa : T.dauerhaftNein}</p>}
+      </details>
 
       <h3>{T.neuesSpiel}</h3>
-      {frage === 'neu' ? (
+      {frage ? (
         <>
           <p>{T.neuFragen}</p>
           <div className="reihe">
-            <button onClick={() => { uebernehme(neuesSpiel(seed())); setFrage('') }}>{T.jaNeu}</button>
-            <button onClick={() => setFrage('')}>{T.abbrechen}</button>
+            <button onClick={() => { uebernehme(neuesSpiel(seed())); setFrage(false) }}>{T.jaNeu}</button>
+            <button onClick={() => setFrage(false)}>{T.abbrechen}</button>
           </div>
         </>
       ) : (
-        <button onClick={() => setFrage('neu')}>{T.neuesSpiel}</button>
+        <button onClick={() => setFrage(true)}>{T.neuesSpiel}</button>
       )}
 
       <h2>{T.quellen}</h2>

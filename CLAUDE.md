@@ -15,6 +15,9 @@ Wirtschaftsspiel (Spedition gründen und führen) als Web-App. Der vollständige
 - Gesetzliche Pausen plant das Spiel automatisch ein, Überziehen bleibt möglich (ab Phase 2).
 - Realismus ist klares Ziel, aber auch Menschen ohne Branchenkenntnis sollen Spaß haben.
 
+- Ein einziger Spielstand mit einem Speichern-Knopf (Feedback Phase 1, ersetzt „mehrere Plätze“ aus dem
+  Auftrag). Keine älteren Stände anbieten. Sicherungsdatei bleibt, eingeklappt.
+
 ## Regeln
 - `src/sim/` ist reines TypeScript ohne Browser, ohne Zufall außer aus dem Seed, ohne echte Uhrzeit.
 - Spielwerte nur in `src/data/`, jeder mit Quelle und Stand, sonst als SCHÄTZUNG markiert. Geld in ganzen Cent.

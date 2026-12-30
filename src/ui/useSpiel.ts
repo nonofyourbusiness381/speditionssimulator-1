@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { naechstesEreignis, neuesSpiel, vorruecken } from '../sim/spiel'
 import type { Spielstand } from '../sim/typen'
-import { laden, speichern } from '../storage/db'
+import { laden, lesen, speichern } from '../storage/db'
 import { SpeicherFehler } from '../storage/format'
 import { T } from './texte'
 
@@ -34,7 +34,8 @@ export function useSpiel() {
   // Automatischen Stand laden. Schlägt das fehl, bleibt er unangetastet.
   const autoGesperrt = useRef(false)
   useEffect(() => {
-    laden('auto')
+    lesen().then((d) => d && setGespeichertAm(d.gespeichertAm), () => {})
+    laden()
       .then((s) => s && ersetze(s))
       .catch((e) => {
         autoGesperrt.current = true
@@ -44,14 +45,27 @@ export function useSpiel() {
     navigator.storage?.persist?.().catch(() => {})
   }, [ersetze])
 
-  const autoSpeichern = useCallback(() => {
-    if (autoGesperrt.current || gesichert.current === ref.current) return
+  const [gespeichertAm, setGespeichertAm] = useState('')
+  const sichere = useCallback(async () => {
     const s = ref.current
-    speichern('auto', s).then(
-      () => (gesichert.current = s),
-      () => setHinweis(T.speichernFehlt),
-    )
+    try {
+      const d = await speichern(s)
+      gesichert.current = s
+      setGespeichertAm(d.gespeichertAm)
+      return true
+    } catch {
+      setHinweis(T.speichernFehlt)
+      return false
+    }
   }, [])
+  const autoSpeichern = useCallback(() => {
+    if (!autoGesperrt.current && gesichert.current !== ref.current) sichere()
+  }, [sichere])
+  /** Der Speichern-Knopf: hebt auch eine Sperre nach einem unlesbaren Stand auf. */
+  const speichereJetzt = useCallback(() => {
+    autoGesperrt.current = false
+    return sichere()
+  }, [sichere])
 
   useEffect(() => {
     if (!bereit) return
@@ -116,5 +130,5 @@ export function useSpiel() {
     [ersetze, autoSpeichern],
   )
 
-  return { stand, tempo, setTempo, minute: stand.minute + bruch, bereit, hinweis, setHinweis, springe, aendere, uebernehme, zufallsSeed }
+  return { stand, tempo, setTempo, minute: stand.minute + bruch, bereit, hinweis, setHinweis, springe, aendere, uebernehme, zufallsSeed, gespeichertAm, speichereJetzt }
 }

@@ -8,9 +8,10 @@ const beispiel = () => vorruecken(starteFahrt(neuesSpiel(42), 'koeln', 'wien'), 
 
 describe('Speichern und Laden', () => {
   it('stellt einen Stand über die Datenbank unverändert her', async () => {
-    await speichern('1', beispiel())
-    expect(await laden('1')).toEqual(beispiel())
-    expect(await laden('3')).toBeNull()
+    expect(await laden()).toBeNull()
+    await speichern(neuesSpiel(1))
+    await speichern(beispiel())
+    expect(await laden()).toEqual(beispiel()) // nur der letzte Stand bleibt
   })
   it('hebt einen Spielstand aus Version 1 an', () => {
     const alt = { ...verpacken(beispiel()), version: 1, stand: { ...beispiel(), lkw: { ort: 'koeln', fahrt: { von: 'koeln', nach: 'wien', startMinute: 0 } } } }

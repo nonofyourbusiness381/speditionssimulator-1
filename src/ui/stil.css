@@ -55,9 +55,8 @@ progress { width: 100%; accent-color: var(--akzent); }
 .meldungen time { display: block; font-size: 0.75rem; color: var(--leise); }
 .quellen li { margin-bottom: 6px; font-size: 0.85rem; }
 a { color: var(--akzent); }
-.platz { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
-.platz div { flex: 1; display: flex; flex-direction: column; }
-.platz span { font-size: 0.8rem; color: var(--leise); }
+details { margin: 16px 0; }
+summary { cursor: pointer; min-height: 36px; }
 .reihe { display: flex; gap: 6px; flex-wrap: wrap; }
 
 @media (max-width: 760px) {
