@@ -28,7 +28,13 @@
 - Eine Fähre zählt je nach Dauer als Pause oder Tagesruhe, ohne die Sonderregeln für Fährüberfahrten.
 
 ## Aufträge und Geld (Phase 2)
-- Nur Komplettladungen innerhalb Deutschlands, ein LKW, ein Fahrer, ein Auftrag zur Zeit.
+- Nur Frachten innerhalb Deutschlands, ein LKW, ein Fahrer, ein Auftrag je Fahrt (auch leichte Ladungen).
+- 60 Angebote, stündlich verschwinden rund 8 % und neue kommen nach. Ladebeginn in 1 bis 17 Stunden.
+- Nach Anteil fester Kosten zeigen im Mittel nur etwa 4 der 60 Angebote einen Gewinn (1 bis 10).
+- Preis = (80 € + km × 1,20 bis 1,50 €) × Gewichtsfaktor (0,7 + 0,0165 je Tonne) × Art
+  (Standard 1,0, Termin 1,18, Express 1,4). Alles **Schätzung**, bewusst etwas unter Markt, weil
+  Rampenwartezeiten und Umwege noch fehlen.
+- Verbrauch: 24 l/100 km leer, plus 0,32 l je Tonne Ladung (**Schätzung**).
 - Jedes Angebot passt auf den Auflieger; Gewicht und Paletten begrenzen noch nichts.
 - Maut gilt auf allen Kilometern (auch Landstraße und Stadt wie Autobahn/Bundesstraße).
 - Diesel wird nach Tourende abgerechnet, ohne Tankstopps, ohne Großkundenrabatt und Umsatzsteuer.
@@ -42,8 +48,8 @@
 ## Testspieler (je 10 Läufe über 2 Jahre, Stand 30.12.2026)
 | Strategie | pleite | Vermögen im Mittel |
 |---|---|---|
-| planlos | 10 von 10, nach rund 5 Monaten | −27.000 € |
-| solide | 0 von 10 | 21.000 € |
-| optimiert | 0 von 10 | 27.000 € |
+| planlos | 10 von 10, nach rund 4 Monaten | −31.000 € |
+| solide | 0 von 10 | 28.000 € |
+| optimiert | 0 von 10 | 35.000 € |
 
 Start ist −15.000 € (25.000 € Guthaben, 40.000 € Kredit). Neu berechnen: `npm run testspieler`.

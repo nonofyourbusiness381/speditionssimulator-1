@@ -6,9 +6,11 @@ export interface Kosten { diesel: number; maut: number; wartung: number; spesen:
 export const summe = (k: Kosten) => k.diesel + k.maut + k.wartung + k.spesen
 
 /** Variable Kosten einer Tour in Cent. */
-export function tourKosten(t: Pick<Tour, 'kmLeer' | 'kmLast' | 'startMinute' | 'ende'>): Kosten {
+export function tourKosten(t: Pick<Tour, 'kmLeer' | 'kmLast' | 'startMinute' | 'ende'> & { auftrag?: { tonnen: number } | null }): Kosten {
   const km = t.kmLeer + t.kmLast
-  const liter = (t.kmLeer * W.literJe100kmLeer + t.kmLast * W.literJe100kmBeladen) / 100
+  // Der Verbrauch steigt mit dem Gewicht der Ladung.
+  const beladen = W.literJe100kmLeer + (t.auftrag?.tonnen ?? 0) * W.literJe100kmJeTonne
+  const liter = (t.kmLeer * W.literJe100kmLeer + t.kmLast * beladen) / 100
   const dauer = t.ende - t.startMinute
   // Vereinfacht: volle 24 Stunden = Tagessatz und Übernachtung, Rest über 8 Stunden = kleine Pauschale.
   const tage = Math.floor(dauer / 1440)

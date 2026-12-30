@@ -83,7 +83,20 @@ describe('Fahrt und Uhr', () => {
 
 describe('Aufträge und Geld', () => {
   it('bietet nach der Gründung Aufträge an', () => {
-    expect(firma().angebote).toHaveLength(8)
+    expect(firma().angebote).toHaveLength(W.marktAngebote)
+  })
+  it('zahlt für Express und schwere Ladung mehr je Kilometer', () => {
+    const alle = Array.from({ length: 20 }, (_, i) => gruende(neuesSpiel(i), 'Test', 'kassel').angebote).flat()
+    const jeKm = (filter: (a: (typeof alle)[0]) => boolean) => {
+      const l = alle.filter(filter)
+      return l.reduce((s, a) => s + a.preis / findeRoute(a.von, a.nach)!.km, 0) / l.length
+    }
+    expect(jeKm((a) => a.art === 'express')).toBeGreaterThan(jeKm((a) => a.art === 'standard') * 1.2)
+    expect(jeKm((a) => a.tonnen < 10)).toBeLessThan(jeKm((a) => a.tonnen >= 18) * 0.9)
+  })
+  it('verbraucht mit schwerer Ladung mehr Diesel', () => {
+    const t = { kmLeer: 0, kmLast: 500, startMinute: 0, ende: 600 }
+    expect(tourKosten({ ...t, auftrag: { tonnen: 24 } }).diesel).toBeGreaterThan(tourKosten({ ...t, auftrag: { tonnen: 5 } }).diesel)
   })
   it('liefert, stellt eine Rechnung und kassiert später', () => {
     const s = firma()
@@ -106,7 +119,7 @@ describe('Aufträge und Geld', () => {
   it('rechnet Tourkosten in ganzen Cent', () => {
     // 100 km leer, 100 km beladen, 25 Stunden
     expect(tourKosten({ kmLeer: 100, kmLast: 100, startMinute: 0, ende: 1500 })).toEqual({
-      diesel: 55 * W.dieselCentJeLiter,
+      diesel: 48 * W.dieselCentJeLiter,
       maut: 6960,
       wartung: 200 * W.wartungReifenCentJeKm,
       spesen: W.spesenTag + W.spesenNacht,
@@ -139,7 +152,7 @@ describe('Aufträge und Geld', () => {
   })
 })
 
-describe('Testspieler (2 Spieljahre)', () => {
+describe('Testspieler (2 Spieljahre)', { timeout: 120_000 }, () => {
   const laeufe = (art: 'planlos' | 'solide' | 'optimiert') => [1, 2, 3, 4, 5].map((seed) => simuliere(art, seed, 730))
   it('planloses Spielen scheitert', () => {
     for (const l of laeufe('planlos')) expect(l.insolvent).toBe(true)

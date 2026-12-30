@@ -30,11 +30,14 @@ header { display: flex; align-items: center; gap: 16px; padding: 8px 12px; paddi
 .menueknopf { margin-left: auto; }
 .warnung { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 12px; background: var(--warn); }
 input { font: inherit; color: var(--text); background: var(--flaeche); border: 1px solid var(--linie); border-radius: 6px; min-height: 40px; padding: 4px 10px; }
-label input { display: block; width: 100%; margin-top: 2px; }
+label input:not([type=checkbox]) { display: block; width: 100%; margin-top: 2px; }
+input[type=checkbox] { width: 18px; height: 18px; min-height: 0; flex: none; }
 .kontoknopf { display: flex; flex-direction: column; line-height: 1.2; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .kontoknopf span { font-size: 0.75rem; color: var(--leise); }
 .reiter { display: flex; gap: 4px; position: sticky; top: 0; background: var(--flaeche); padding: 10px 0 6px; z-index: 1; }
 .reiter button { flex: 1; }
+.filter { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+.filter label { margin: 4px 0; font-size: 0.85rem; }
 .auftrag { border: 1px solid var(--linie); border-radius: 8px; margin-bottom: 8px; }
 .auftrag.offen { border-color: var(--akzent); }
 .auftrag .kopf { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; border: 0; box-shadow: none; font-weight: 400; padding: 8px 10px; font-size: 0.9rem; }

@@ -4,7 +4,7 @@ import { neuesSpiel } from '../sim/spiel'
 import { baueTour } from '../sim/tour'
 import type { Auftrag, Meldung, Rechnung, Spielstand, Tour } from '../sim/typen'
 
-export const VERSION = 3
+export const VERSION = 4
 const KENNUNG = 'speditionssimulator'
 
 export interface Speicherdatei { format: typeof KENNUNG; version: number; gespeichertAm: string; stand: Spielstand }
@@ -20,6 +20,16 @@ const MIGRATIONEN: Record<number, (stand: any) => any> = {
   1: (s) => s,
   // 2 → 3: Firma und Geld. Stände der Probephase hatten beides nicht und beginnen mit der Gründung.
   2: (s) => neuesSpiel(Number(s?.seed) || 1),
+  // 3 → 4: Auftragsarten. Vorhandene Aufträge gelten als Standardfracht.
+  3: (s) => {
+    const mitArt = (a: any) => a && { ...a, art: 'standard' }
+    const fahrt = s?.lkw?.fahrt
+    return {
+      ...s,
+      angebote: Array.isArray(s?.angebote) ? s.angebote.map(mitArt) : s?.angebote,
+      lkw: { ...s?.lkw, fahrt: fahrt && { ...fahrt, auftrag: fahrt.auftrag && mitArt(fahrt.auftrag) } },
+    }
+  },
 }
 
 export class SpeicherFehler extends Error {
@@ -36,7 +46,7 @@ const geld = (n: unknown) => Number.isSafeInteger(n)
 const zahlen = (o: any, muster: object) => o && Object.keys(muster).every((n) => geld(o[n]))
 
 const istAuftrag = (a: any): a is Auftrag =>
-  a && gibtOrt(a.von) && gibtOrt(a.nach) && typeof a.kunde === 'string' &&
+  a && ['standard', 'termin', 'express'].includes(a.art) && gibtOrt(a.von) && gibtOrt(a.nach) && typeof a.kunde === 'string' &&
   [a.id, a.tonnen, a.paletten, a.preis, a.ladenAb, a.ladenBis, a.lieferBis, a.zahlungszielTage, a.strafe].every(ganz)
 const istRechnung = (r: any): r is Rechnung =>
   r && typeof r.kunde === 'string' && [r.id, r.betrag, r.faellig, r.zahltAm].every(ganz)

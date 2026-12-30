@@ -11,6 +11,12 @@
 | 7 | Wachstum | offen |
 | 8 | Feinschliff | offen |
 
+## Vorgemerkt aus dem Feedback zu Phase 2
+- 7,5-Tonner zusätzlich zum Sattelzug disponieren (Phase 5, Fuhrpark).
+- Fahrzeugwahl mit eigenem Verbrauch: moderne LKW verdienen mehr (Phase 5).
+- Unterschiedliche Fahrerlöhne, die in die Kalkulation eingehen (Phase 5, Personal).
+- Mehrere Teilladungen auf einer Fahrt kombinieren (Phase 3).
+
 ## Offene Punkte aus Phase 1
 - Installation als App und Offline-Betrieb auf echten Geräten prüfen.
 - Feiertage, Jahreszeiten, Tageszeiten wirken noch nicht (Phase 3).

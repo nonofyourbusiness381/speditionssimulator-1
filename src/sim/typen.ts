@@ -18,9 +18,12 @@ export interface Kante {
 export interface Etappe { kante: number; vorwaerts: boolean; minuten: number }
 export interface Route { von: string; nach: string; etappen: Etappe[]; km: number; faehreKm: number; minuten: number }
 
-/** Komplettladung mit Planenauflieger. */
+export type Auftragsart = 'standard' | 'termin' | 'express'
+
+/** Fracht für den Planenauflieger (ein Auftrag je Fahrt). */
 export interface Auftrag {
   id: number
+  art: Auftragsart
   kunde: string
   von: string
   nach: string
