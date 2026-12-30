@@ -12,6 +12,10 @@ describe('Speichern und Laden', () => {
     expect(await laden('1')).toEqual(beispiel())
     expect(await laden('3')).toBeNull()
   })
+  it('hebt einen Spielstand aus Version 1 an', () => {
+    const alt = { ...verpacken(beispiel()), version: 1, stand: { ...beispiel(), lkw: { ort: 'koeln', fahrt: { von: 'koeln', nach: 'wien', startMinute: 0 } } } }
+    expect(auspacken(alt)).toEqual(beispiel())
+  })
   it('übersteht den Umweg über eine Sicherungsdatei', () => {
     expect(auspacken(JSON.parse(JSON.stringify(verpacken(beispiel()))))).toEqual(beispiel())
   })

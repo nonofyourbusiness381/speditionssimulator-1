@@ -2,7 +2,7 @@
 
 ## Zeit und Fahrt
 - Jeder LKW fährt im Schnitt 70 km/h (**Schätzung**), unabhängig von Land und Straße.
-- Noch keine Lenk- und Ruhezeiten, Staus, Fahrverbote, Tankstopps oder Wartezeiten.
+- Noch keine Staus, Fahrverbote, Tankstopps oder Wartezeiten.
 - Der Start einer Fahrt ist frei wählbar; der LKW wird ohne Zeit und Kosten dorthin gesetzt (nur Phase 1).
 - Alle Zeiten sind eine einheitliche Spielzeit, keine Zeitzonen und keine Sommerzeit.
 - Liegt die App im Hintergrund, pausiert die Zeit.
@@ -22,7 +22,8 @@
 ## Grenzen
 - Noch kein Zoll und keine Wartezeiten an Grenzen (Phase 6).
 
-## Lenk- und Ruhezeiten (Zweig `phase-2`, noch nicht im Spiel)
+## Lenk- und Ruhezeiten (Zweig `phase-2`, noch nicht veröffentlicht)
 - Ein Fahrer. Noch ohne geteilte Pause (15 + 30), verkürzte Tages- und Wochenruhe, Ausgleich und Zwei-Fahrer-Besatzung.
 - Nur Lenken und Ruhen; andere Arbeitszeit (Laden, Warten) folgt mit den Aufträgen.
 - Überziehen und Bußgelder folgen später.
+- Eine Fähre zählt je nach Dauer als Pause oder Tagesruhe, ohne die Sonderregeln für Fährüberfahrten.

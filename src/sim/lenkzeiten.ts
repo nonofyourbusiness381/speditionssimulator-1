@@ -12,8 +12,9 @@ export interface Lenkkonto {
   wochenruheEnde: number
 }
 
-export type AbschnittArt = 'fahren' | 'pause' | 'tagesruhe' | 'wochenruhe'
+export type AbschnittArt = 'fahren' | 'faehre' | 'pause' | 'tagesruhe' | 'wochenruhe'
 export interface Abschnitt { art: AbschnittArt; start: number; dauer: number }
+export interface Teil { art: 'fahren' | 'faehre'; minuten: number }
 
 const WOCHE = 7 * 24 * 60
 const SPIELSTART_NACH_MONTAG_0 = 6 * 60 // Spielbeginn ist Montag, 6 Uhr
@@ -40,51 +41,77 @@ export function ruhen(konto: Lenkkonto, von: number, bis: number): Lenkkonto {
   return k
 }
 
+function lenken(k: Lenkkonto, dauer: number): Lenkkonto {
+  const verlaengert = k.tagLenk <= R.tagLenkMin && k.tagLenk + dauer > R.tagLenkMin
+  return {
+    ...k,
+    blockLenk: k.blockLenk + dauer,
+    tagLenk: k.tagLenk + dauer,
+    wocheLenk: k.wocheLenk + dauer,
+    verlaengerungen: k.verlaengerungen + (verlaengert ? 1 : 0),
+  }
+}
+
+/** Kontostand des Fahrers zu einem Zeitpunkt innerhalb einer geplanten Fahrt. */
+export function kontoBei(konto: Lenkkonto, abschnitte: Abschnitt[], minute: number): Lenkkonto {
+  let k = konto
+  for (const a of abschnitte) {
+    if (a.start >= minute) break
+    const bis = Math.min(minute, a.start + a.dauer)
+    k = zurWoche(k, a.start)
+    k = a.art === 'fahren' ? lenken(k, bis - a.start) : ruhen(k, a.start, bis)
+  }
+  return zurWoche(k, minute)
+}
+
 /**
  * Plant eine Fahrt regelkonform: fügt Pausen, Tages- und Wochenruhen ein.
+ * Eine Fähre zählt als Standzeit (vereinfacht).
  * Noch nicht genutzt: geteilte Pause, verkürzte Ruhezeiten, Zwei-Fahrer-Besatzung.
  */
-export function planeFahrt(konto: Lenkkonto, start: number, fahrMinuten: number) {
+export function planeFahrt(konto: Lenkkonto, start: number, teile: number | Teil[]) {
   let k = zurWoche(konto, start)
   let jetzt = start
-  let offen = Math.max(0, Math.round(fahrMinuten))
+  const liste = typeof teile === 'number' ? [{ art: 'fahren' as const, minuten: teile }] : teile
+  let lenkRest = liste.reduce((s, t) => s + (t.art === 'fahren' ? t.minuten : 0), 0)
   const abschnitte: Abschnitt[] = []
-  const stehen = (art: AbschnittArt, dauer: number) => {
-    abschnitte.push({ art, start: jetzt, dauer })
-    k = ruhen(k, jetzt, jetzt + dauer)
+  const anhaengen = (art: AbschnittArt, dauer: number) => {
+    const letzter = abschnitte[abschnitte.length - 1]
+    if (art === 'fahren' && letzter?.art === 'fahren') letzter.dauer += dauer
+    else abschnitte.push({ art, start: jetzt, dauer })
+    k = art === 'fahren' ? lenken(k, dauer) : ruhen(k, jetzt, jetzt + dauer)
     jetzt += dauer
   }
 
-  while (offen > 0) {
-    k = zurWoche(k, jetzt)
-    // 10-Stunden-Tag nur, wenn damit das Ziel noch erreicht wird.
-    const darfVerlaengern = k.tagLenk > R.tagLenkMin || k.verlaengerungen < R.verlaengerungenJeWoche
-    const tagGrenze = darfVerlaengern && k.tagLenk + offen <= R.tagLenkVerlaengertMin ? R.tagLenkVerlaengertMin : R.tagLenkMin
-    const frei = {
-      woche: Math.min(R.wocheLenkMin - k.wocheLenk, R.doppelwocheLenkMin - k.vorwocheLenk - k.wocheLenk),
-      sechsTage: k.wochenruheEnde + R.spaetesteWochenruheNachMin - jetzt,
-      tag: tagGrenze - k.tagLenk,
-      // Die Tagesruhe muss innerhalb von 24 Stunden nach der letzten Ruhe abgeschlossen sein.
-      schicht: k.schichtBeginn + 1440 - R.tagesruheMin - jetzt,
-      block: R.lenkenBisPauseMin - k.blockLenk,
+  for (const teil of liste) {
+    if (teil.art === 'faehre') {
+      anhaengen('faehre', teil.minuten)
+      continue
     }
-    if (frei.sechsTage <= 0) stehen('wochenruhe', R.wochenruheMin)
-    else if (frei.woche <= 0) stehen('wochenruhe', Math.max(R.wochenruheMin, wochenende(jetzt) - jetzt))
-    else if (frei.tag <= 0 || frei.schicht <= 0) stehen('tagesruhe', R.tagesruheMin)
-    else if (frei.block <= 0) stehen('pause', R.pauseMin)
-    else {
-      const dauer = Math.min(offen, wochenende(jetzt) - jetzt, ...Object.values(frei))
-      const verlaengert = k.tagLenk <= R.tagLenkMin && k.tagLenk + dauer > R.tagLenkMin
-      abschnitte.push({ art: 'fahren', start: jetzt, dauer })
-      k = {
-        ...k,
-        blockLenk: k.blockLenk + dauer,
-        tagLenk: k.tagLenk + dauer,
-        wocheLenk: k.wocheLenk + dauer,
-        verlaengerungen: k.verlaengerungen + (verlaengert ? 1 : 0),
+    let offen = Math.max(0, Math.round(teil.minuten))
+    while (offen > 0) {
+      k = zurWoche(k, jetzt)
+      // 10-Stunden-Tag nur, wenn damit das Ziel noch erreicht wird.
+      const darfVerlaengern = k.tagLenk > R.tagLenkMin || k.verlaengerungen < R.verlaengerungenJeWoche
+      const tagGrenze = darfVerlaengern && k.tagLenk + lenkRest <= R.tagLenkVerlaengertMin ? R.tagLenkVerlaengertMin : R.tagLenkMin
+      const frei = {
+        woche: Math.min(R.wocheLenkMin - k.wocheLenk, R.doppelwocheLenkMin - k.vorwocheLenk - k.wocheLenk),
+        sechsTage: k.wochenruheEnde + R.spaetesteWochenruheNachMin - jetzt,
+        tag: tagGrenze - k.tagLenk,
+        // Die Tagesruhe muss innerhalb von 24 Stunden nach der letzten Ruhe abgeschlossen sein.
+        schicht: k.schichtBeginn + 1440 - R.tagesruheMin - jetzt,
+        block: R.lenkenBisPauseMin - k.blockLenk,
       }
-      jetzt += dauer
-      offen -= dauer
+      if (frei.sechsTage <= 0) anhaengen('wochenruhe', R.wochenruheMin)
+      else if (frei.woche <= 0) anhaengen('wochenruhe', Math.max(R.wochenruheMin, wochenende(jetzt) - jetzt))
+      else if (frei.tag <= 0 || frei.schicht <= 0) anhaengen('tagesruhe', R.tagesruheMin)
+      else if (frei.block <= 0) anhaengen('pause', R.pauseMin)
+      else {
+        const dauer = Math.min(offen, wochenende(jetzt) - jetzt, ...Object.values(frei))
+        anhaengen('fahren', dauer)
+        offen -= dauer
+        lenkRest -= dauer
+      }
     }
   }
   return { abschnitte, konto: k, ende: jetzt }

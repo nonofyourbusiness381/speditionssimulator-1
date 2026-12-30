@@ -51,7 +51,8 @@ describe('Fahrt und Uhr', () => {
     const r = vorruecken(s, ankunft + 500)
     expect(r.angehalten).toBe(true)
     expect(r.stand.minute).toBe(ankunft)
-    expect(r.stand.lkw).toEqual({ ort: 'muenchen', fahrt: null })
+    expect(r.stand.lkw).toMatchObject({ ort: 'muenchen', fahrt: null, freiSeit: ankunft })
+    expect(r.stand.lkw.konto.tagLenk).toBeGreaterThan(0)
     expect(r.stand.meldungen[0]).toEqual({ minute: ankunft, art: 'ankunft', nach: 'muenchen' })
   })
   it('läuft ohne Pause-Einstellung weiter', () => {
@@ -76,6 +77,13 @@ describe('Fahrt und Uhr', () => {
     const ende = lkwPosition(s, naechstesEreignis(s)!).pos
     expect(anfang[1]).toBeGreaterThan(53)
     expect(ende[1]).toBeLessThan(48.5)
+  })
+  it('steht während der Pause still und kommt entsprechend später an', () => {
+    const s = start()
+    const fahrt = s.lkw.fahrt!
+    const pause = fahrt.abschnitte.find((a) => a.art === 'pause')!
+    expect(lkwPosition(s, pause.start).pos).toEqual(lkwPosition(s, pause.start + pause.dauer).pos)
+    expect(fahrt.ende - fahrt.startMinute).toBeGreaterThan(fahrt.minuten)
   })
   it('nimmt während einer Fahrt keine zweite an', () => {
     const s = start()

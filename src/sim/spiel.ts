@@ -1,6 +1,7 @@
 import werte from '../data/spielwerte.json'
 import { KANTEN, etappenLinie, findeRoute, gibtOrt, ort, punktAuf } from './netz'
-import type { Meldung, Punkt, Spielstand } from './typen'
+import { kontoBei, neuesKonto, planeFahrt, ruhen, type Lenkkonto, type Teil } from './lenkzeiten'
+import type { Fahrt, Meldung, Punkt, Route, Spielstand } from './typen'
 
 const MAX_MELDUNGEN = 50
 
@@ -8,7 +9,7 @@ export function neuesSpiel(seed: number): Spielstand {
   return {
     seed: seed >>> 0,
     minute: 0,
-    lkw: { ort: werte.startOrt.wert, fahrt: null },
+    lkw: { ort: werte.startOrt.wert, fahrt: null, konto: neuesKonto(), freiSeit: 0 },
     meldungen: [],
     einstellungen: { pauseBeiAnkunft: true },
   }
@@ -16,20 +17,46 @@ export function neuesSpiel(seed: number): Spielstand {
 
 const melde = (alt: Meldung[], neu: Meldung) => [neu, ...alt].slice(0, MAX_MELDUNGEN)
 
-/** Phase 1: Der Start darf frei gewählt werden, der LKW wird dann dorthin gesetzt. */
+/** Ergänzt eine Route um Pausen und Ruhezeiten. */
+export function mitLenkzeiten(route: Route, konto: Lenkkonto, startMinute: number): Fahrt {
+  const teile = route.etappen.flatMap((e): Teil[] => {
+    const see = KANTEN[e.kante].faehreMin ?? 0
+    const land: Teil = { art: 'fahren', minuten: e.minuten - see }
+    return see ? [land, { art: 'faehre', minuten: see }] : [land]
+  })
+  const plan = planeFahrt(konto, startMinute, teile)
+  return { ...route, startMinute, abschnitte: plan.abschnitte, kontoEnde: plan.konto, ende: plan.ende }
+}
+
+const ausgeruht = (s: Spielstand) => ruhen(s.lkw.konto, s.lkw.freiSeit, s.minute)
+
+/** Vorschau: so würde die Fahrt aussehen, wenn sie jetzt beginnt. */
+export function planeTour(s: Spielstand, von: string, nach: string): Fahrt | null {
+  const route = findeRoute(von, nach)
+  return route && mitLenkzeiten(route, ausgeruht(s), s.minute)
+}
+
+/** Der Start darf vorerst frei gewählt werden, der LKW wird dann dorthin gesetzt. */
 export function starteFahrt(s: Spielstand, von: string, nach: string): Spielstand {
   if (s.lkw.fahrt || !gibtOrt(von) || !gibtOrt(nach)) return s
-  const route = findeRoute(von, nach)
-  if (!route) return s
+  const fahrt = planeTour(s, von, nach)
+  if (!fahrt) return s
   return {
     ...s,
-    lkw: { ort: von, fahrt: { ...route, startMinute: s.minute } },
+    lkw: { ort: von, fahrt, konto: ausgeruht(s), freiSeit: s.minute },
     meldungen: melde(s.meldungen, { minute: s.minute, art: 'abfahrt', von, nach }),
   }
 }
 
 export function naechstesEreignis(s: Spielstand): number | null {
-  return s.lkw.fahrt ? s.lkw.fahrt.startMinute + s.lkw.fahrt.minuten : null
+  return s.lkw.fahrt ? s.lkw.fahrt.ende : null
+}
+
+export const abschnittBei = (f: Fahrt, minute: number) => f.abschnitte.find((a) => minute < a.start + a.dauer)
+
+export function lenkkonto(s: Spielstand, minute = s.minute): Lenkkonto {
+  const { konto, fahrt, freiSeit } = s.lkw
+  return fahrt ? kontoBei(konto, fahrt.abschnitte, minute) : ruhen(konto, freiSeit, minute)
 }
 
 /**
@@ -42,12 +69,12 @@ export function vorruecken(s: Spielstand, minuten: number): { stand: Spielstand;
   if (ankunft === null || ziel < ankunft) return { stand: { ...s, minute: ziel }, angehalten: false }
   const angehalten = s.einstellungen.pauseBeiAnkunft
   if (angehalten) ziel = ankunft
-  const nach = s.lkw.fahrt!.nach
+  const { nach, kontoEnde } = s.lkw.fahrt!
   return {
     stand: {
       ...s,
       minute: ziel,
-      lkw: { ort: nach, fahrt: null },
+      lkw: { ort: nach, fahrt: null, konto: kontoEnde, freiSeit: ankunft },
       meldungen: melde(s.meldungen, { minute: ankunft, art: 'ankunft', nach }),
     },
     angehalten,
@@ -58,7 +85,10 @@ export function vorruecken(s: Spielstand, minuten: number): { stand: Spielstand;
 export function lkwPosition(s: Spielstand, minute = s.minute): { pos: Punkt; aufFaehre: boolean } {
   const fahrt = s.lkw.fahrt
   if (!fahrt) return { pos: ort(s.lkw.ort).pos, aufFaehre: false }
-  let rest = minute - fahrt.startMinute
+  // Nur Fahr- und Fährzeit bringen den LKW voran.
+  let rest = 0
+  for (const a of fahrt.abschnitte)
+    if (a.art === 'fahren' || a.art === 'faehre') rest += Math.max(0, Math.min(a.dauer, minute - a.start))
   for (const e of fahrt.etappen) {
     if (rest <= e.minuten) {
       const t = e.minuten ? rest / e.minuten : 1

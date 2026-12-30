@@ -1,3 +1,5 @@
+import type { Abschnitt, Lenkkonto } from './lenkzeiten'
+
 export type OrtArt = 'stadt' | 'hafen' | 'grenze' | 'pass' | 'tunnel' | 'faehre'
 export type Punkt = [number, number] // [Längengrad, Breitengrad]
 
@@ -14,7 +16,7 @@ export interface Kante {
 
 export interface Etappe { kante: number; vorwaerts: boolean; minuten: number }
 export interface Route { von: string; nach: string; etappen: Etappe[]; km: number; faehreKm: number; minuten: number }
-export interface Fahrt extends Route { startMinute: number }
+export interface Fahrt extends Route { startMinute: number; abschnitte: Abschnitt[]; kontoEnde: Lenkkonto; ende: number }
 
 export type Meldung =
   | { minute: number; art: 'abfahrt'; von: string; nach: string }
@@ -23,7 +25,8 @@ export type Meldung =
 export interface Spielstand {
   seed: number
   minute: number // Spielminuten seit Spielbeginn
-  lkw: { ort: string; fahrt: Fahrt | null }
+  // konto: Lenkzeitkonto beim Start der laufenden Fahrt bzw. seit der letzten Ankunft (freiSeit)
+  lkw: { ort: string; fahrt: Fahrt | null; konto: Lenkkonto; freiSeit: number }
   meldungen: Meldung[] // neueste zuerst
   einstellungen: { pauseBeiAnkunft: boolean }
 }

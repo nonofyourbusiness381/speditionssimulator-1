@@ -99,7 +99,7 @@ export function App() {
               losgefahren={() => setAnsicht('karte')} />
           )}
         </aside>
-        {fahrt && <div className="kurzstatus">▶ {T.ankunft} {uhr(fahrt.startMinute + fahrt.minuten)} · {T.restzeit} {dauer(fahrt.startMinute + fahrt.minuten - minute)}</div>}
+        {fahrt && <div className="kurzstatus">▶ {T.ankunft} {uhr(fahrt.ende)} · {T.restzeit} {dauer(fahrt.ende - minute)}</div>}
       </main>
       <nav>
         {(['karte', 'tour', 'menue'] as const).map((a) => (
